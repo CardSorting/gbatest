@@ -152,12 +152,19 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
       )}
 
       {/* Touch Controls */}
-      <div className="space-y-4" style={{ opacity: touchSettings.opacity }}>
+      <div 
+        className="space-y-4 select-none" 
+        style={{ 
+          opacity: touchSettings.opacity,
+          touchAction: 'none',
+          userSelect: 'none'
+        }}
+      >
         {/* Top Row: Shoulder Buttons */}
         <div className="flex justify-between px-4">
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('l'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('l'); }}
+            onTouchStart={() => handleTouchStart('l')}
+            onTouchEnd={() => handleTouchEnd('l')}
             onMouseDown={() => handleTouchStart('l')}
             onMouseUp={() => handleTouchEnd('l')}
             onMouseLeave={() => handleTouchEnd('l')}
@@ -169,8 +176,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
           </button>
           
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('r'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('r'); }}
+            onTouchStart={() => handleTouchStart('r')}
+            onTouchEnd={() => handleTouchEnd('r')}
             onMouseDown={() => handleTouchStart('r')}
             onMouseUp={() => handleTouchEnd('r')}
             onMouseLeave={() => handleTouchEnd('r')}
@@ -192,8 +199,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
               
               {/* Up */}
               <button
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('up'); }}
-                onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('up'); }}
+                onTouchStart={() => handleTouchStart('up')}
+                onTouchEnd={() => handleTouchEnd('up')}
                 onMouseDown={() => handleTouchStart('up')}
                 onMouseUp={() => handleTouchEnd('up')}
                 onMouseLeave={() => handleTouchEnd('up')}
@@ -204,8 +211,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
               
               {/* Down */}
               <button
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('down'); }}
-                onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('down'); }}
+                onTouchStart={() => handleTouchStart('down')}
+                onTouchEnd={() => handleTouchEnd('down')}
                 onMouseDown={() => handleTouchStart('down')}
                 onMouseUp={() => handleTouchEnd('down')}
                 onMouseLeave={() => handleTouchEnd('down')}
@@ -216,8 +223,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
               
               {/* Left */}
               <button
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('left'); }}
-                onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('left'); }}
+                onTouchStart={() => handleTouchStart('left')}
+                onTouchEnd={() => handleTouchEnd('left')}
                 onMouseDown={() => handleTouchStart('left')}
                 onMouseUp={() => handleTouchEnd('left')}
                 onMouseLeave={() => handleTouchEnd('left')}
@@ -228,8 +235,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
               
               {/* Right */}
               <button
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('right'); }}
-                onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('right'); }}
+                onTouchStart={() => handleTouchStart('right')}
+                onTouchEnd={() => handleTouchEnd('right')}
                 onMouseDown={() => handleTouchStart('right')}
                 onMouseUp={() => handleTouchEnd('right')}
                 onMouseLeave={() => handleTouchEnd('right')}
@@ -244,8 +251,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
           <div className={`flex space-x-3 ${touchSettings.size === 'small' ? 'scale-75' : touchSettings.size === 'large' ? 'scale-125' : 'scale-100'}`}>
             {/* B Button */}
             <button
-              onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('b'); }}
-              onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('b'); }}
+              onTouchStart={() => handleTouchStart('b')}
+              onTouchEnd={() => handleTouchEnd('b')}
               onMouseDown={() => handleTouchStart('b')}
               onMouseUp={() => handleTouchEnd('b')}
               onMouseLeave={() => handleTouchEnd('b')}
@@ -256,8 +263,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
             
             {/* A Button */}
             <button
-              onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('a'); }}
-              onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('a'); }}
+              onTouchStart={() => handleTouchStart('a')}
+              onTouchEnd={() => handleTouchEnd('a')}
               onMouseDown={() => handleTouchStart('a')}
               onMouseUp={() => handleTouchEnd('a')}
               onMouseLeave={() => handleTouchEnd('a')}
@@ -271,8 +278,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
         {/* Bottom Row: Start/Select */}
         <div className="flex justify-center space-x-4">
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('select'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('select'); }}
+            onTouchStart={() => handleTouchStart('select')}
+            onTouchEnd={() => handleTouchEnd('select')}
             onMouseDown={() => handleTouchStart('select')}
             onMouseUp={() => handleTouchEnd('select')}
             onMouseLeave={() => handleTouchEnd('select')}
@@ -284,8 +291,8 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
           </button>
           
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('start'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('start'); }}
+            onTouchStart={() => handleTouchStart('start')}
+            onTouchEnd={() => handleTouchEnd('start')}
             onMouseDown={() => handleTouchStart('start')}
             onMouseUp={() => handleTouchEnd('start')}
             onMouseLeave={() => handleTouchEnd('start')}

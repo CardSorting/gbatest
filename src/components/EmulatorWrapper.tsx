@@ -22,10 +22,8 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, onEmulatorRe
   }, []);
 
   // Handle emulator ready - called when EmulatorCore is ready
-  React.useEffect(() => {
-    if (emulatorRef.current?.emulator) {
-      onEmulatorReady(emulatorRef.current.emulator);
-    }
+  const handleEmulatorReady = useCallback((emulator: any) => {
+    onEmulatorReady(emulator);
   }, [onEmulatorReady]);
 
   // Stable callback for sending keys from touch controls
@@ -67,6 +65,7 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, onEmulatorRe
         ref={emulatorRef}
         romData={romData}
         isPlaying={isPlaying}
+        onReady={handleEmulatorReady}
       />
 
       {/* External Controls - Below Canvas */}

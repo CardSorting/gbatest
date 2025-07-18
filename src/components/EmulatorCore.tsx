@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } f
 interface EmulatorCoreProps {
   romData: ArrayBuffer;
   isPlaying: boolean;
+  onReady?: (emulator: any) => void;
 }
 
 export interface EmulatorCoreRef {
@@ -10,7 +11,7 @@ export interface EmulatorCoreRef {
   sendKey: (action: 'keyDown' | 'keyUp', keyName: string) => void;
 }
 
-const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, isPlaying }, ref) => {
+const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, isPlaying, onReady }, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const emulatorRef = useRef<any>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -20,21 +21,6 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
   const lastRomDataRef = useRef<ArrayBuffer | null>(null);
   const isInitializingRef = useRef(false);
   
-  // Debug logging
-  const renderCountRef = useRef(0);
-  renderCountRef.current++;
-  console.log(`EmulatorCore render #${renderCountRef.current}`);
-  
-  const prevPropsRef = useRef<EmulatorCoreProps | null>(null);
-  if (prevPropsRef.current) {
-    if (prevPropsRef.current.romData !== romData) {
-      console.log('EmulatorCore: romData changed');
-    }
-    if (prevPropsRef.current.isPlaying !== isPlaying) {
-      console.log('EmulatorCore: isPlaying changed', { prev: prevPropsRef.current.isPlaying, current: isPlaying });
-    }
-  }
-  prevPropsRef.current = { romData, isPlaying };
 
   // Expose methods to parent via ref
   useImperativeHandle(ref, () => ({
@@ -47,13 +33,6 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
   }), []);
 
   useEffect(() => {
-    console.log('EmulatorCore useEffect triggered', { 
-      hasRomData: !!romData, 
-      romDataLength: romData?.byteLength || 0,
-      isInitializing: isInitializingRef.current,
-      hasEmulator: !!emulatorRef.current
-    });
-    
     const initializeEmulator = async () => {
       try {
         setIsLoading(true);
@@ -133,6 +112,11 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
 
         // Set up keyboard controls
         setupKeyboardControls(emulator);
+        
+        // Notify parent that emulator is ready
+        if (onReady) {
+          onReady(emulator);
+        }
         
       } catch (err) {
         console.error('Failed to initialize emulator:', err);
