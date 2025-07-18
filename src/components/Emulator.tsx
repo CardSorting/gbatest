@@ -233,10 +233,11 @@ const EmulatorComponent: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, 
           ref={canvasRef}
           width={240}
           height={160}
-          className="w-full h-auto max-w-full block"
+          className={`w-full h-auto max-w-full block ${isMobile ? 'scale-120' : ''}`}
           style={{
             imageRendering: 'pixelated',
-            aspectRatio: '3/2'
+            aspectRatio: '3/2',
+            transformOrigin: 'top'
           }}
         />
         

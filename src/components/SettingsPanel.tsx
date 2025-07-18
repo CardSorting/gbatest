@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Monitor, Gamepad2, Volume2 } from './icons';
+import React, { useState, useEffect } from 'react';
+import { X, Monitor, Gamepad2, Volume2, Maximize, Minimize } from './icons';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -8,6 +8,7 @@ interface SettingsPanelProps {
 }
 
 const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, emulatorRef }) => {
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [videoSettings, setVideoSettings] = useState({
     smoothing: false,
     fullscreen: false,
@@ -24,6 +25,32 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, emulator
     sensitivity: 1.0,
     deadzone: 0.1
   });
+
+  // Listen for fullscreen changes
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().then(() => {
+        setIsFullscreen(true);
+      }).catch(err => {
+        console.error('Error attempting to enable fullscreen:', err);
+      });
+    } else {
+      document.exitFullscreen().then(() => {
+        setIsFullscreen(false);
+      }).catch(err => {
+        console.error('Error attempting to exit fullscreen:', err);
+      });
+    }
+  };
 
   const handleVideoSettingChange = (setting: string, value: any) => {
     setVideoSettings(prev => ({ ...prev, [setting]: value }));
@@ -98,6 +125,21 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, emulator
                   />
                   <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
                 </label>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="text-white">Fullscreen</label>
+                <button
+                  onClick={toggleFullscreen}
+                  className="p-2 bg-orange-500/20 hover:bg-orange-500/30 rounded-lg transition-colors border border-orange-500/30"
+                  title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+                >
+                  {isFullscreen ? (
+                    <Minimize className="w-4 h-4 text-orange-400" />
+                  ) : (
+                    <Maximize className="w-4 h-4 text-orange-400" />
+                  )}
+                </button>
               </div>
 
               <div>

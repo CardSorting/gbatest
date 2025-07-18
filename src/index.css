@@ -37,6 +37,11 @@
   .touch-feedback:active {
     transform: scale(0.95);
   }
+
+  /* Mobile canvas scaling */
+  .scale-120 {
+    transform: scale(1.2);
+  }
   
   /* Landscape specific styles */
   @media screen and (orientation: landscape) and (max-height: 500px) {
