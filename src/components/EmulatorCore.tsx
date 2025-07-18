@@ -21,6 +21,74 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
   const lastRomDataRef = useRef<ArrayBuffer | null>(null);
   const isInitializingRef = useRef(false);
   
+  // COMPREHENSIVE DEBUG LOGGING
+  const renderCountRef = useRef(0);
+  const componentIdRef = useRef(`EmulatorCore-${Math.random().toString(36).substr(2, 9)}`);
+  const prevPropsRef = useRef<EmulatorCoreProps | null>(null);
+  renderCountRef.current++;
+  
+  // Detect React StrictMode double-renders
+  const isStrictMode = renderCountRef.current > 1 && !prevPropsRef.current;
+  
+  console.group(`🎮 ${componentIdRef.current} - RENDER #${renderCountRef.current}${isStrictMode ? ' (StrictMode)' : ''}`);
+  console.log('Props:', { 
+    romDataLength: romData?.byteLength || 0,
+    isPlaying,
+    hasOnReady: !!onReady,
+    onReadyRef: onReady?.toString().slice(0, 50) + '...'
+  });
+  
+  if (isStrictMode) {
+    console.warn('⚠️ React StrictMode detected - this render might be intentional double-render');
+  }
+  console.log('State:', { 
+    isLoading, 
+    hasError: !!error,
+    hasEmulator: !!emulatorRef.current,
+    isInitializing: isInitializingRef.current 
+  });
+  console.log('Refs:', {
+    hasCanvas: !!canvasRef.current,
+    hasAudioContext: !!audioContextRef.current,
+    hasLastRomData: !!lastRomDataRef.current,
+    lastRomDataLength: lastRomDataRef.current?.byteLength || 0
+  });
+  
+  // Track prop changes
+  if (prevPropsRef.current) {
+    if (prevPropsRef.current.romData !== romData) {
+      console.warn('🔄 EmulatorCore: romData REFERENCE changed!');
+    }
+    if (prevPropsRef.current.isPlaying !== isPlaying) {
+      console.warn('🔄 EmulatorCore: isPlaying changed', { 
+        prev: prevPropsRef.current.isPlaying, 
+        current: isPlaying 
+      });
+    }
+    if (prevPropsRef.current.onReady !== onReady) {
+      console.warn('🔄 EmulatorCore: onReady REFERENCE changed!');
+    }
+  }
+  prevPropsRef.current = { romData, isPlaying, onReady };
+  
+  // Track when state changes
+  const prevStateRef = useRef({ isLoading, error });
+  if (prevStateRef.current.isLoading !== isLoading) {
+    console.warn('🔄 EmulatorCore: isLoading changed', { 
+      prev: prevStateRef.current.isLoading, 
+      current: isLoading 
+    });
+  }
+  if (prevStateRef.current.error !== error) {
+    console.warn('🔄 EmulatorCore: error changed', { 
+      prev: prevStateRef.current.error, 
+      current: error 
+    });
+  }
+  prevStateRef.current = { isLoading, error };
+  
+  console.groupEnd();
+  
 
   // Expose methods to parent via ref
   useImperativeHandle(ref, () => ({
@@ -33,7 +101,17 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
   }), []);
 
   useEffect(() => {
+    console.group(`🔄 ${componentIdRef.current} - useEffect TRIGGERED`);
+    console.log('useEffect triggered with:', { 
+      hasRomData: !!romData, 
+      romDataLength: romData?.byteLength || 0,
+      isInitializing: isInitializingRef.current,
+      hasEmulator: !!emulatorRef.current,
+      hasCanvas: !!canvasRef.current
+    });
+    
     const initializeEmulator = async () => {
+      console.log('🚀 initializeEmulator called');
       try {
         setIsLoading(true);
         setError(null);
@@ -53,6 +131,7 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
           })();
         
         if ((isSameRom && emulatorRef.current) || isInitializingRef.current) {
+          console.log('⏭️ Skipping initialization - same ROM or already initializing');
           setIsLoading(false);
           return;
         }
@@ -115,8 +194,11 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
         
         // Notify parent that emulator is ready
         if (onReady) {
+          console.log('🎉 Calling onReady callback');
           onReady(emulator);
         }
+        
+        console.log('✅ Emulator initialization complete');
         
       } catch (err) {
         console.error('Failed to initialize emulator:', err);
@@ -128,13 +210,20 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
 
     if (romData) {
       initializeEmulator();
+    } else {
+      console.log('❌ No ROM data provided');
     }
 
+    console.groupEnd();
+
     return () => {
+      console.log(`🧹 ${componentIdRef.current} - CLEANUP`);
       if (emulatorRef.current) {
+        console.log('⏸️ Pausing emulator');
         emulatorRef.current.pause();
       }
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        console.log('🔇 Closing audio context');
         audioContextRef.current.close();
       }
       lastRomDataRef.current = null;
@@ -224,4 +313,39 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
 
 EmulatorCore.displayName = 'EmulatorCore';
 
-export default React.memo(EmulatorCore);
+export default React.memo(EmulatorCore, (prevProps, nextProps) => {
+  console.group('🔍 EmulatorCore React.memo comparison');
+  console.log('Comparing props:', {
+    prevRomDataLength: prevProps.romData?.byteLength || 0,
+    nextRomDataLength: nextProps.romData?.byteLength || 0,
+    prevIsPlaying: prevProps.isPlaying,
+    nextIsPlaying: nextProps.isPlaying,
+    prevOnReady: prevProps.onReady?.toString().slice(0, 50) + '...',
+    nextOnReady: nextProps.onReady?.toString().slice(0, 50) + '...'
+  });
+  
+  // Check if romData reference changed
+  if (prevProps.romData !== nextProps.romData) {
+    console.warn('❌ romData reference changed - will re-render');
+    console.groupEnd();
+    return false;
+  }
+  
+  // Check if isPlaying changed
+  if (prevProps.isPlaying !== nextProps.isPlaying) {
+    console.warn('❌ isPlaying changed - will re-render');
+    console.groupEnd();
+    return false;
+  }
+  
+  // Check if onReady callback changed
+  if (prevProps.onReady !== nextProps.onReady) {
+    console.warn('❌ onReady callback reference changed - will re-render');
+    console.groupEnd();
+    return false;
+  }
+  
+  console.log('✅ Props are identical - skipping re-render');
+  console.groupEnd();
+  return true;
+});
