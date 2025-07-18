@@ -1,16 +1,22 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import nodePolyfills from 'rollup-plugin-node-polyfills';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), nodePolyfills()],
+  plugins: [react()],
   resolve: {
     alias: {
       util: 'util',
     },
   },
-  optimizeDeps: {
-    exclude: ['lucide-react'],
+  define: {
+    'process.env': {},
+    'global': 'globalThis',
+  },
+  build: {
+    target: 'esnext',
+    rollupOptions: {
+      external: [],
+    },
   },
 });

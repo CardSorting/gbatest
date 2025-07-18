@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Monitor, Gamepad2, Volume2 } from 'lucide-react';
+import { X, Monitor, Gamepad2, Volume2 } from './icons';
 
 interface SettingsPanelProps {
   isOpen: boolean;

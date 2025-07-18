@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, Download, Upload, Trash2, Clock } from 'lucide-react';
+import { X, Save, Download, Upload, Trash2, Clock } from './icons';
 import { saveAs } from 'file-saver';
 
 interface SaveState {

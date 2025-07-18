@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Upload, FileText, Gamepad2 } from 'lucide-react';
+import { Upload, FileText, Gamepad2 } from './icons';
 
 interface ROMLoaderProps {
   onROMLoad: (data: ArrayBuffer, name: string) => void;

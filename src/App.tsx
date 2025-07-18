@@ -1,5 +1,5 @@
-import React, { useState, useCallback } from 'react';
-import { Gamepad2, Settings, Download, Upload, RotateCcw } from 'lucide-react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { Gamepad2, Settings, Download, Upload, RotateCcw } from './components/icons';
 import Emulator from './components/Emulator';
 import Controls from './components/Controls';
 import ROMLoader from './components/ROMLoader';
@@ -13,12 +13,40 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showSaveStates, setShowSaveStates] = useState(false);
   const [emulatorRef, setEmulatorRef] = useState<any>(null);
+  const [isAutoLoading, setIsAutoLoading] = useState(true);
 
   const handleROMLoad = useCallback((data: ArrayBuffer, name: string) => {
     setRomData(data);
     setRomName(name);
     setIsPlaying(true);
+    setIsAutoLoading(false);
   }, []);
+
+  // Auto-load the specified ROM on component mount
+  useEffect(() => {
+    const autoLoadROM = async () => {
+      try {
+        const romPath = '/Pokemon Unbound (v2.1.1.1).gba';
+        const response = await fetch(romPath);
+        
+        if (!response.ok) {
+          console.warn(`Failed to auto-load ROM: ${response.statusText}`);
+          setIsAutoLoading(false);
+          return;
+        }
+        
+        const arrayBuffer = await response.arrayBuffer();
+        const fileName = romPath.split('/').pop() || 'Pokemon Unbound';
+        
+        handleROMLoad(arrayBuffer, fileName);
+      } catch (error) {
+        console.warn('Failed to auto-load ROM:', error);
+        setIsAutoLoading(false);
+      }
+    };
+
+    autoLoadROM();
+  }, [handleROMLoad]);
 
   const handleReset = useCallback(() => {
     if (emulatorRef) {
@@ -92,7 +120,15 @@ function App() {
           <div className="lg:col-span-3">
             <div className="bg-black/30 backdrop-blur-md rounded-2xl border border-white/10 p-6">
               {!romData ? (
-                <ROMLoader onROMLoad={handleROMLoad} />
+                isAutoLoading ? (
+                  <div className="flex flex-col items-center justify-center h-96 text-center">
+                    <div className="w-12 h-12 border-4 border-green-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-white font-medium mb-2">Auto-loading Pokemon Unbound...</p>
+                    <p className="text-white/70 text-sm">Please wait while the ROM is being loaded</p>
+                  </div>
+                ) : (
+                  <ROMLoader onROMLoad={handleROMLoad} />
+                )
               ) : (
                 <Emulator
                   romData={romData}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, Pause, RotateCcw, Volume2, VolumeX, Settings } from 'lucide-react';
+import { Play, Pause, RotateCcw, Volume2, VolumeX, Settings } from './icons';
 
 interface ControlsProps {
   emulatorRef: any;
