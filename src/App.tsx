@@ -106,9 +106,9 @@ function App() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-4 gap-8">
+        <div className="flex justify-center">
           {/* Emulator Section */}
-          <div className="lg:col-span-3">
+          <div className="max-w-4xl w-full">
             <div className="bg-black/30 backdrop-blur-md rounded-2xl border border-white/10 p-6">
               {!romData ? (
                 <ROMLoader onROMLoad={handleROMLoad} />
@@ -120,18 +120,6 @@ function App() {
                 />
               )}
             </div>
-          </div>
-
-          {/* Controls Section */}
-          <div className="lg:col-span-1 space-y-6">
-            {romData && (
-              <Controls
-                emulatorRef={emulatorRef}
-                isPlaying={isPlaying}
-                onPause={handlePause}
-                onReset={handleReset}
-              />
-            )}
           </div>
         </div>
       </main>
