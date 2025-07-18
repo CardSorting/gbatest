@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Gamepad2, Settings, Download, RotateCcw } from './components/icons';
-import Emulator from './components/Emulator';
+import EmulatorWrapper from './components/EmulatorWrapper';
 import Controls from './components/Controls';
 import ROMLoader from './components/ROMLoader';
 import SettingsPanel from './components/SettingsPanel';
@@ -13,6 +13,11 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showSaveStates, setShowSaveStates] = useState(false);
   const [emulatorRef, setEmulatorRef] = useState<any>(null);
+  
+  // Stable callback to prevent emulator re-renders
+  const handleEmulatorReady = useCallback((emulator: any) => {
+    setEmulatorRef(emulator);
+  }, []);
   
   // Stable reference to prevent emulator reinitialization
   const stableRomDataRef = useRef<ArrayBuffer | null>(null);
@@ -113,9 +118,9 @@ function App() {
               {!romData ? (
                 <ROMLoader onROMLoad={handleROMLoad} />
               ) : (
-                <Emulator
+                <EmulatorWrapper
                   romData={romData}
-                  onEmulatorReady={setEmulatorRef}
+                  onEmulatorReady={handleEmulatorReady}
                   isPlaying={isPlaying}
                 />
               )}

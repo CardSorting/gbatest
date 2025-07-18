@@ -299,4 +299,4 @@ const TouchControls: React.FC<TouchControlsProps> = ({ emulator, isVisible, onTo
   );
 };
 
-export default TouchControls;
+export default React.memo(TouchControls);

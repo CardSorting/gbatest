@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { Volume2, VolumeX } from './icons';
 import TouchControls from './TouchControls';
 
@@ -180,7 +180,7 @@ const EmulatorComponent: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, 
   };
 
 
-  const toggleMute = async () => {
+  const toggleMute = useCallback(async () => {
     if (emulatorRef.current) {
       try {
         if (isMuted) {
@@ -198,7 +198,11 @@ const EmulatorComponent: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, 
         console.error('Failed to toggle mute:', error);
       }
     }
-  };
+  }, [isMuted]);
+
+  const handleToggleVisibility = useCallback(() => {
+    setShowTouchControls(!showTouchControls);
+  }, [showTouchControls]);
 
   if (error) {
     return (
@@ -275,7 +279,7 @@ const EmulatorComponent: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, 
         <TouchControls
           emulator={emulatorRef.current}
           isVisible={showTouchControls}
-          onToggleVisibility={() => setShowTouchControls(!showTouchControls)}
+          onToggleVisibility={handleToggleVisibility}
         />
       )}
 
@@ -294,8 +298,11 @@ const EmulatorComponent: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, 
 
 // Memoize component to prevent unnecessary re-renders
 const Emulator = React.memo(EmulatorComponent, (prevProps, nextProps) => {
-  // Only re-render if romData content or isPlaying actually changed
+  // Check if isPlaying changed
   if (prevProps.isPlaying !== nextProps.isPlaying) return false;
+  
+  // Check if onEmulatorReady callback changed
+  if (prevProps.onEmulatorReady !== nextProps.onEmulatorReady) return false;
   
   // Compare ArrayBuffer content, not reference
   if (prevProps.romData === nextProps.romData) return true;
