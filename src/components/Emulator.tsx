@@ -20,41 +20,28 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
         setIsLoading(true);
         setError(null);
 
-        // Import GBA.js dynamically
-        const gbaModule = await import('gbajs');
-        const GBA = gbaModule.default || gbaModule.GBA || gbaModule;
-        
         if (!canvasRef.current) return;
 
-        const gba = new GBA();
+        // Dynamically import iodine-gba
+        const iodineSetup = await import('iodine-gba');
+        
         const canvas = canvasRef.current;
         
-        // Set up canvas context
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          throw new Error('Could not get canvas context');
-        }
-
-        // Configure emulator
-        gba.setCanvas(canvas);
+        // Initialize the emulator using the setup function
+        const emulator = iodineSetup.default(canvas, {});
         
-        // Load ROM
-        const rom = new Uint8Array(romData);
-        gba.setRom(rom);
+        // Load the ROM
+        emulator.attachROM(new Uint8Array(romData));
         
-        // Set up audio context
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        gba.setAudio(audioContext);
+        // Start the emulator
+        emulator.play();
         
-        // Start emulation
-        gba.runStable();
-        
-        emulatorRef.current = gba;
-        onEmulatorReady(gba);
+        emulatorRef.current = emulator;
+        onEmulatorReady(emulator);
         setIsLoading(false);
 
         // Set up keyboard controls
-        setupKeyboardControls(gba);
+        setupKeyboardControls(emulator);
         
       } catch (err) {
         console.error('Failed to initialize emulator:', err);
@@ -74,34 +61,34 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
     };
   }, [romData, onEmulatorReady]);
 
-  const setupKeyboardControls = (gba: any) => {
-    const keyMap: { [key: string]: string } = {
-      'ArrowUp': 'UP',
-      'ArrowDown': 'DOWN',
-      'ArrowLeft': 'LEFT',
-      'ArrowRight': 'RIGHT',
-      'KeyZ': 'A',
-      'KeyX': 'B',
-      'KeyA': 'L',
-      'KeyS': 'R',
-      'Enter': 'START',
-      'ShiftRight': 'SELECT',
-      'ShiftLeft': 'SELECT'
+  const setupKeyboardControls = (emulator: any) => {
+    const keyMap: { [key: string]: number } = {
+      'ArrowUp': 0x40,     // GBA_KEY_UP
+      'ArrowDown': 0x80,   // GBA_KEY_DOWN
+      'ArrowLeft': 0x20,   // GBA_KEY_LEFT
+      'ArrowRight': 0x10,  // GBA_KEY_RIGHT
+      'KeyZ': 0x01,        // GBA_KEY_A
+      'KeyX': 0x02,        // GBA_KEY_B
+      'KeyA': 0x04,        // GBA_KEY_L
+      'KeyS': 0x08,        // GBA_KEY_R
+      'Enter': 0x08,       // GBA_KEY_START
+      'ShiftRight': 0x04,  // GBA_KEY_SELECT
+      'ShiftLeft': 0x04    // GBA_KEY_SELECT
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      const button = keyMap[e.code];
-      if (button) {
+      const keyCode = keyMap[e.code];
+      if (keyCode !== undefined) {
         e.preventDefault();
-        gba.keypad.pressButton(gba.keypad[button]);
+        emulator.keyDown(keyCode);
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      const button = keyMap[e.code];
-      if (button) {
+      const keyCode = keyMap[e.code];
+      if (keyCode !== undefined) {
         e.preventDefault();
-        gba.keypad.releaseButton(gba.keypad[button]);
+        emulator.keyUp(keyCode);
       }
     };
 
@@ -115,11 +102,11 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
   };
 
   const toggleMute = () => {
-    if (emulatorRef.current && emulatorRef.current.audio) {
+    if (emulatorRef.current) {
       if (isMuted) {
-        emulatorRef.current.audio.masterVolume = 1.0;
+        emulatorRef.current.enableAudio();
       } else {
-        emulatorRef.current.audio.masterVolume = 0.0;
+        emulatorRef.current.disableAudio();
       }
       setIsMuted(!isMuted);
     }
