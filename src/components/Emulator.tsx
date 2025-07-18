@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { Play, Pause, Volume2, VolumeX, Settings, Gamepad2 } from './icons';
+import { Volume2, VolumeX, Settings, Gamepad2 } from './icons';
 
 interface EmulatorProps {
   romData: ArrayBuffer;
@@ -7,7 +7,7 @@ interface EmulatorProps {
   isPlaying: boolean;
 }
 
-const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying }) => {
+const EmulatorComponent: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const emulatorRef = useRef<any>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -16,39 +16,28 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showTouchControls, setShowTouchControls] = useState(true);
-  const [isLandscape, setIsLandscape] = useState(false);
-  const [touchControlsOpacity, setTouchControlsOpacity] = useState(0.7);
-  const [controlsSize, setControlsSize] = useState('medium');
   const [showSettings, setShowSettings] = useState(false);
-  const [vibrationEnabled, setVibrationEnabled] = useState(true);
-  const touchStateRef = useRef<{[key: string]: boolean}>({});
-  const [gestureEnabled, setGestureEnabled] = useState(true);
-  const [swipeThreshold, setSwipeThreshold] = useState(50);
-  const gestureStateRef = useRef({
-    startX: 0,
-    startY: 0,
-    startTime: 0,
-    isGesturing: false
+  
+  // Batch touch control settings to prevent multiple re-renders
+  const [touchSettings, setTouchSettings] = useState({
+    opacity: 0.7,
+    size: 'medium',
+    vibrationEnabled: true,
+    showControls: true,
+    showSettings: false
   });
+  const touchStateRef = useRef<{[key: string]: boolean}>({});
+  const touchSettingsRef = useRef(touchSettings); // Stable ref to avoid callback recreation
   const lastRomDataRef = useRef<ArrayBuffer | null>(null);
   const isInitializingRef = useRef(false);
   const audioEnabledRef = useRef(false);
+  const audioStateSetRef = useRef(false); // Track if we've set audio state to prevent redundant updates
+  const emulatorInstanceRef = useRef<any>(null); // Stable emulator instance reference
 
-  // Detect orientation changes
+  // Keep touch settings ref in sync
   useEffect(() => {
-    const handleOrientationChange = () => {
-      setIsLandscape(window.innerWidth > window.innerHeight);
-    };
-    
-    handleOrientationChange();
-    window.addEventListener('resize', handleOrientationChange);
-    window.addEventListener('orientationchange', handleOrientationChange);
-    
-    return () => {
-      window.removeEventListener('resize', handleOrientationChange);
-      window.removeEventListener('orientationchange', handleOrientationChange);
-    };
-  }, []);
+    touchSettingsRef.current = touchSettings;
+  }, [touchSettings]);
 
   // Detect mobile device
   const isMobile = useMemo(() => {
@@ -64,8 +53,19 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
 
         if (!canvasRef.current || !romData) return;
         
-        // Prevent re-initialization if the same ROM data is already loaded or if already initializing
-        if ((lastRomDataRef.current === romData && emulatorRef.current) || isInitializingRef.current) {
+        // Content-based comparison to prevent re-initialization with same ROM data
+        const isSameRom = lastRomDataRef.current && 
+          lastRomDataRef.current.byteLength === romData.byteLength &&
+          (() => {
+            const view1 = new Uint8Array(lastRomDataRef.current!);
+            const view2 = new Uint8Array(romData);
+            for (let i = 0; i < view1.length; i++) {
+              if (view1[i] !== view2[i]) return false;
+            }
+            return true;
+          })();
+        
+        if ((isSameRom && emulatorRef.current) || isInitializingRef.current) {
           setIsLoading(false);
           return;
         }
@@ -171,8 +171,9 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
               }
             }
             
-            setAudioEnabled(true);
-            setIsMuted(false);
+            // Only update state if not already set to prevent unnecessary re-renders
+            setAudioEnabled(prev => prev ? prev : true);
+            setIsMuted(prev => prev ? false : prev);
             
             // Remove listeners after successful activation  
             if (!isMobile) {
@@ -194,6 +195,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
         }
         
         emulatorRef.current = emulator;
+        emulatorInstanceRef.current = emulator; // Store stable reference
         lastRomDataRef.current = romData;
         onEmulatorReady(emulator);
         setIsLoading(false);
@@ -224,8 +226,9 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
       lastRomDataRef.current = null;
       isInitializingRef.current = false;
       audioEnabledRef.current = false;
+      audioStateSetRef.current = false;
     };
-  }, [romData]); // Remove onEmulatorReady from dependencies to prevent re-renders
+  }, [romData]); // Keep romData dependency but with improved content comparison
 
   const setupKeyboardControls = (emulator: any) => {
     const keyMap: { [key: string]: string } = {
@@ -279,17 +282,18 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
     'r': 'R',
     'start': 'START',
     'select': 'SELECT'
-  }), []);
+  } as const), []); // Add 'as const' for even more stability
 
   // Stable touch control handlers that don't cause re-renders
   const handleTouchStart = useCallback(async (key: string) => {
     if (!emulatorRef.current) return;
 
     // Enable audio on first touch control interaction for mobile
-    if (isMobile && !audioEnabledRef.current) {
+    if (isMobile && !audioEnabledRef.current && !audioStateSetRef.current) {
       try {
         console.log('Enabling audio from touch control interaction');
         audioEnabledRef.current = true;
+        audioStateSetRef.current = true;
         
         if (!audioContextRef.current) {
           audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -307,6 +311,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
           emulatorRef.current.changeVolume(1.0);
         }
         
+        // Only update state once to prevent unnecessary re-renders
         setAudioEnabled(true);
         setIsMuted(false);
         
@@ -314,6 +319,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
       } catch (error) {
         console.warn('Failed to enable audio from touch control:', error);
         audioEnabledRef.current = false;
+        audioStateSetRef.current = false;
       }
     }
 
@@ -323,13 +329,13 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
       if (keyName !== undefined) {
         emulatorRef.current.keyDown(keyName);
         
-        // Haptic feedback
-        if (vibrationEnabled && navigator.vibrate) {
+        // Haptic feedback - use ref to avoid state dependency
+        if (touchSettingsRef.current.vibrationEnabled && navigator.vibrate) {
           navigator.vibrate(25);
         }
       }
     }
-  }, [vibrationEnabled, TOUCH_KEY_MAP, isMobile]);
+  }, [TOUCH_KEY_MAP, isMobile]); // Removed touchSettings dependency to prevent callback recreation
 
   const handleTouchEnd = useCallback((key: string) => {
     if (!emulatorRef.current) return;
@@ -473,8 +479,8 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
                   min="0.3"
                   max="1"
                   step="0.1"
-                  value={touchControlsOpacity}
-                  onChange={(e) => setTouchControlsOpacity(parseFloat(e.target.value))}
+                  value={touchSettings.opacity}
+                  onChange={(e) => setTouchSettings(prev => ({...prev, opacity: parseFloat(e.target.value)}))}
                   className="w-full accent-green-400"
                 />
               </div>
@@ -482,8 +488,8 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
               <div>
                 <label className="text-white text-xs block mb-2">Size</label>
                 <select
-                  value={controlsSize}
-                  onChange={(e) => setControlsSize(e.target.value)}
+                  value={touchSettings.size}
+                  onChange={(e) => setTouchSettings(prev => ({...prev, size: e.target.value}))}
                   className="w-full bg-gray-800 text-white rounded p-2 text-xs"
                 >
                   <option value="small">Small</option>
@@ -495,10 +501,10 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
               <div className="flex items-center justify-between">
                 <label className="text-white text-xs">Haptic Feedback</label>
                 <button
-                  onClick={() => setVibrationEnabled(!vibrationEnabled)}
-                  className={`w-10 h-6 rounded-full transition-colors ${vibrationEnabled ? 'bg-green-400' : 'bg-gray-600'} relative`}
+                  onClick={() => setTouchSettings(prev => ({...prev, vibrationEnabled: !prev.vibrationEnabled}))}
+                  className={`w-10 h-6 rounded-full transition-colors ${touchSettings.vibrationEnabled ? 'bg-green-400' : 'bg-gray-600'} relative`}
                 >
-                  <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-transform ${vibrationEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                  <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-transform ${touchSettings.vibrationEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
                 </button>
               </div>
             </div>
@@ -508,7 +514,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
 
       {/* Mobile Touch Controls - External Layout */}
       {isMobile && showTouchControls && (
-        <div className="mt-4 space-y-4" style={{ opacity: touchControlsOpacity }}>
+        <div className="mt-4 space-y-4" style={{ opacity: touchSettings.opacity }}>
           {/* Top Row: Shoulder Buttons */}
           <div className="flex justify-between px-4">
             <button
@@ -518,7 +524,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
               onMouseUp={() => handleTouchEnd('l')}
               onMouseLeave={() => handleTouchEnd('l')}
               className={`px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation ${
-                controlsSize === 'small' ? 'text-xs px-2 py-1' : controlsSize === 'large' ? 'text-lg px-6 py-3' : 'text-sm px-4 py-2'
+                touchSettings.size === 'small' ? 'text-xs px-2 py-1' : touchSettings.size === 'large' ? 'text-lg px-6 py-3' : 'text-sm px-4 py-2'
               }`}
             >
               <span className="text-white font-semibold">L</span>
@@ -531,7 +537,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
               onMouseUp={() => handleTouchEnd('r')}
               onMouseLeave={() => handleTouchEnd('r')}
               className={`px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation ${
-                controlsSize === 'small' ? 'text-xs px-2 py-1' : controlsSize === 'large' ? 'text-lg px-6 py-3' : 'text-sm px-4 py-2'
+                touchSettings.size === 'small' ? 'text-xs px-2 py-1' : touchSettings.size === 'large' ? 'text-lg px-6 py-3' : 'text-sm px-4 py-2'
               }`}
             >
               <span className="text-white font-semibold">R</span>
@@ -541,7 +547,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
           {/* Main Controls Row */}
           <div className="flex justify-between items-center px-4">
             {/* D-Pad */}
-            <div className={`${controlsSize === 'small' ? 'scale-75' : controlsSize === 'large' ? 'scale-125' : 'scale-100'}`}>
+            <div className={`${touchSettings.size === 'small' ? 'scale-75' : touchSettings.size === 'large' ? 'scale-125' : 'scale-100'}`}>
               <div className="relative w-24 h-24">
                 {/* D-Pad Center */}
                 <div className="absolute inset-0 bg-gray-800/60 backdrop-blur-sm rounded-lg border border-gray-600/40" />
@@ -597,7 +603,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
             </div>
 
             {/* Action Buttons */}
-            <div className={`flex space-x-3 ${controlsSize === 'small' ? 'scale-75' : controlsSize === 'large' ? 'scale-125' : 'scale-100'}`}>
+            <div className={`flex space-x-3 ${touchSettings.size === 'small' ? 'scale-75' : touchSettings.size === 'large' ? 'scale-125' : 'scale-100'}`}>
               {/* B Button */}
               <button
                 onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('b'); }}
@@ -633,7 +639,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
               onMouseUp={() => handleTouchEnd('select')}
               onMouseLeave={() => handleTouchEnd('select')}
               className={`px-3 py-2 bg-purple-500/40 hover:bg-purple-500/50 active:bg-purple-500/60 rounded-full backdrop-blur-sm border border-purple-400/60 touch-manipulation ${
-                controlsSize === 'small' ? 'text-xs px-2 py-1' : controlsSize === 'large' ? 'text-base px-4 py-3' : 'text-sm px-3 py-2'
+                touchSettings.size === 'small' ? 'text-xs px-2 py-1' : touchSettings.size === 'large' ? 'text-base px-4 py-3' : 'text-sm px-3 py-2'
               }`}
             >
               <span className="text-white font-medium">SELECT</span>
@@ -646,7 +652,7 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
               onMouseUp={() => handleTouchEnd('start')}
               onMouseLeave={() => handleTouchEnd('start')}
               className={`px-3 py-2 bg-green-500/40 hover:bg-green-500/50 active:bg-green-500/60 rounded-full backdrop-blur-sm border border-green-400/60 touch-manipulation ${
-                controlsSize === 'small' ? 'text-xs px-2 py-1' : controlsSize === 'large' ? 'text-base px-4 py-3' : 'text-sm px-3 py-2'
+                touchSettings.size === 'small' ? 'text-xs px-2 py-1' : touchSettings.size === 'large' ? 'text-base px-4 py-3' : 'text-sm px-3 py-2'
               }`}
             >
               <span className="text-white font-medium">START</span>
@@ -675,5 +681,25 @@ const Emulator: React.FC<EmulatorProps> = ({ romData, onEmulatorReady, isPlaying
     </div>
   );
 };
+
+// Memoize component to prevent unnecessary re-renders
+const Emulator = React.memo(EmulatorComponent, (prevProps, nextProps) => {
+  // Only re-render if romData content or isPlaying actually changed
+  if (prevProps.isPlaying !== nextProps.isPlaying) return false;
+  
+  // Compare ArrayBuffer content, not reference
+  if (prevProps.romData === nextProps.romData) return true;
+  if (!prevProps.romData || !nextProps.romData) return false;
+  
+  if (prevProps.romData.byteLength !== nextProps.romData.byteLength) return false;
+  
+  const prevView = new Uint8Array(prevProps.romData);
+  const nextView = new Uint8Array(nextProps.romData);
+  for (let i = 0; i < prevView.length; i++) {
+    if (prevView[i] !== nextView[i]) return false;
+  }
+  
+  return true; // Props are equal, skip re-render
+});
 
 export default Emulator;
