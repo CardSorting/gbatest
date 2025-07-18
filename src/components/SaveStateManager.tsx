@@ -1,14 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, Download, Upload, Trash2, Clock } from './icons';
+import { X, Save, Download, Upload, Trash2, Clock, Edit2 } from './icons';
 import { saveAs } from 'file-saver';
-
-interface SaveState {
-  id: string;
-  name: string;
-  timestamp: Date;
-  screenshot?: string;
-  data: ArrayBuffer;
-}
+import { SaveStateManager as SaveStateUtils, SaveState } from '../utils/saveStateUtils';
 
 interface SaveStateManagerProps {
   isOpen: boolean;
@@ -25,37 +18,23 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
 }) => {
   const [saveStates, setSaveStates] = useState<SaveState[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [storageStats, setStorageStats] = useState<ReturnType<typeof SaveStateUtils.getStorageStats> | null>(null);
 
   useEffect(() => {
-    loadSaveStates();
-  }, [romName]);
+    if (isOpen) {
+      loadSaveStates();
+    }
+  }, [romName, isOpen]);
 
   const loadSaveStates = () => {
     try {
-      const saved = localStorage.getItem(`gba_saves_${romName}`);
-      if (saved) {
-        const states = JSON.parse(saved);
-        setSaveStates(states.map((state: any) => ({
-          ...state,
-          timestamp: new Date(state.timestamp),
-          data: new Uint8Array(state.data).buffer
-        })));
-      }
+      const states = SaveStateUtils.loadSaveStates(romName);
+      setSaveStates(states);
+      setStorageStats(SaveStateUtils.getStorageStats(romName));
     } catch (error) {
       console.error('Failed to load save states:', error);
-    }
-  };
-
-  const saveSaveStates = (states: SaveState[]) => {
-    try {
-      const serializable = states.map(state => ({
-        ...state,
-        timestamp: state.timestamp.toISOString(),
-        data: Array.from(new Uint8Array(state.data))
-      }));
-      localStorage.setItem(`gba_saves_${romName}`, JSON.stringify(serializable));
-    } catch (error) {
-      console.error('Failed to save states:', error);
     }
   };
 
@@ -66,17 +45,15 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
       const saveData = emulatorRef.freeze();
       const screenshot = await captureScreenshot();
       
-      const newState: SaveState = {
-        id: Date.now().toString(),
-        name: `Save ${saveStates.length + 1}`,
-        timestamp: new Date(),
+      const newState = SaveStateUtils.createSaveState(
+        romName,
+        saveData,
         screenshot,
-        data: saveData
-      };
+        `Save ${saveStates.length + 1}`
+      );
 
-      const updatedStates = [...saveStates, newState];
-      setSaveStates(updatedStates);
-      saveSaveStates(updatedStates);
+      setSaveStates(prev => [...prev, newState]);
+      setStorageStats(SaveStateUtils.getStorageStats(romName));
     } catch (error) {
       console.error('Failed to create save state:', error);
       alert('Failed to create save state');
@@ -98,10 +75,29 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
 
   const deleteSaveState = (stateId: string) => {
     if (confirm('Are you sure you want to delete this save state?')) {
-      const updatedStates = saveStates.filter(state => state.id !== stateId);
-      setSaveStates(updatedStates);
-      saveSaveStates(updatedStates);
+      SaveStateUtils.deleteSaveState(romName, stateId);
+      setSaveStates(prev => prev.filter(state => state.id !== stateId));
+      setStorageStats(SaveStateUtils.getStorageStats(romName));
     }
+  };
+
+  const startEditing = (state: SaveState) => {
+    setEditingId(state.id);
+    setEditingName(state.name);
+  };
+
+  const saveEdit = () => {
+    if (editingId && editingName.trim()) {
+      SaveStateUtils.updateSaveState(romName, editingId, { name: editingName.trim() });
+      setSaveStates(SaveStateUtils.loadSaveStates(romName));
+      setEditingId(null);
+      setEditingName('');
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditingName('');
   };
 
   const exportSaveState = (state: SaveState) => {
@@ -109,32 +105,45 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
     saveAs(blob, `${romName}_${state.name}.sav`);
   };
 
-  const importSaveState = () => {
+  const exportAllSaveStates = () => {
+    const blob = SaveStateUtils.exportSaveStates(romName);
+    saveAs(blob, `${romName}_save_states.json`);
+  };
+
+  const importSaveStates = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.sav';
+    input.accept = '.json,.sav';
+    input.multiple = true;
     input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
+      const files = (e.target as HTMLInputElement).files;
+      if (!files) return;
 
-      try {
-        const data = await file.arrayBuffer();
-        const newState: SaveState = {
-          id: Date.now().toString(),
-          name: file.name.replace('.sav', ''),
-          timestamp: new Date(),
-          data
-        };
+      let importedCount = 0;
+      for (const file of Array.from(files)) {
+        try {
+          const count = await SaveStateUtils.importSaveStates(file, romName);
+          importedCount += count;
+        } catch (error) {
+          console.error('Failed to import file:', file.name, error);
+        }
+      }
 
-        const updatedStates = [...saveStates, newState];
-        setSaveStates(updatedStates);
-        saveSaveStates(updatedStates);
-      } catch (error) {
-        console.error('Failed to import save state:', error);
-        alert('Failed to import save state');
+      if (importedCount > 0) {
+        setSaveStates(SaveStateUtils.loadSaveStates(romName));
+        setStorageStats(SaveStateUtils.getStorageStats(romName));
+        alert(`Imported ${importedCount} save state${importedCount !== 1 ? 's' : ''}`);
       }
     };
     input.click();
+  };
+
+  const clearAllSaveStates = () => {
+    if (confirm(`Are you sure you want to delete all ${saveStates.length} save states for ${romName}?`)) {
+      SaveStateUtils.clearSaveStates(romName);
+      setSaveStates([]);
+      setStorageStats(SaveStateUtils.getStorageStats(romName));
+    }
   };
 
   const captureScreenshot = async (): Promise<string | undefined> => {
@@ -152,6 +161,12 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
     return timestamp.toLocaleString();
   };
 
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -159,8 +174,30 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
       <div className="bg-gray-900 rounded-2xl border border-white/10 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-white/10">
-          <h2 className="text-xl font-bold text-white">Save States</h2>
+          <div>
+            <h2 className="text-xl font-bold text-white">Save States</h2>
+            {storageStats && (
+              <p className="text-sm text-white/60 mt-1">
+                {storageStats.count} save state{storageStats.count !== 1 ? 's' : ''} • 
+                {formatFileSize(storageStats.totalSize)} total
+              </p>
+            )}
+          </div>
           <div className="flex items-center space-x-2">
+            <button
+              onClick={exportAllSaveStates}
+              className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+              title="Export All Save States"
+            >
+              <Download className="w-5 h-5 text-white" />
+            </button>
+            <button
+              onClick={importSaveStates}
+              className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+              title="Import Save States"
+            >
+              <Upload className="w-5 h-5 text-white" />
+            </button>
             <button
               onClick={createSaveState}
               className="flex items-center space-x-2 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors"
@@ -168,13 +205,6 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
             >
               <Save className="w-4 h-4" />
               <span>Create Save</span>
-            </button>
-            <button
-              onClick={importSaveState}
-              className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-              title="Import Save State"
-            >
-              <Upload className="w-5 h-5 text-white" />
             </button>
             <button
               onClick={onClose}
@@ -231,14 +261,55 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
 
                   {/* Info */}
                   <div className="p-4">
-                    <h4 className="font-medium text-white mb-1">{state.name}</h4>
-                    <div className="flex items-center space-x-1 text-white/60 text-sm mb-3">
-                      <Clock className="w-3 h-3" />
-                      <span>{formatTimestamp(state.timestamp)}</span>
-                    </div>
+                    {editingId === state.id ? (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') saveEdit();
+                            if (e.key === 'Escape') cancelEdit();
+                          }}
+                          className="w-full px-2 py-1 bg-gray-800 border border-white/20 rounded text-white text-sm"
+                          autoFocus
+                        />
+                        <div className="flex space-x-1">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              saveEdit();
+                            }}
+                            className="flex-1 bg-green-500 hover:bg-green-600 text-white py-1 px-2 rounded text-xs"
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              cancelEdit();
+                            }}
+                            className="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-1 px-2 rounded text-xs"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h4 className="font-medium text-white mb-1">{state.name}</h4>
+                        <div className="flex items-center space-x-1 text-white/60 text-sm mb-2">
+                          <Clock className="w-3 h-3" />
+                          <span>{formatTimestamp(state.timestamp)}</span>
+                        </div>
+                        <div className="text-white/40 text-xs mb-2">
+                          {formatFileSize(state.size)}
+                        </div>
+                      </>
+                    )}
 
                     {/* Actions */}
-                    <div className="flex space-x-2">
+                    <div className="flex space-x-1">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -247,6 +318,16 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
                         className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-1 px-2 rounded text-sm transition-colors"
                       >
                         Load
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          startEditing(state);
+                        }}
+                        className="p-1 bg-white/10 hover:bg-white/20 rounded transition-colors"
+                        title="Rename"
+                      >
+                        <Edit2 className="w-4 h-4 text-white" />
                       </button>
                       <button
                         onClick={(e) => {
@@ -281,16 +362,11 @@ const SaveStateManager: React.FC<SaveStateManagerProps> = ({
           <div className="p-6 border-t border-white/10">
             <div className="flex items-center justify-between">
               <p className="text-white/60 text-sm">
-                {saveStates.length} save state{saveStates.length !== 1 ? 's' : ''} for {romName}
+                {storageStats?.count || 0} save state{storageStats?.count !== 1 ? 's' : ''} for {romName}
               </p>
               <div className="flex space-x-2">
                 <button
-                  onClick={() => {
-                    if (confirm('Are you sure you want to delete all save states?')) {
-                      setSaveStates([]);
-                      saveSaveStates([]);
-                    }
-                  }}
+                  onClick={clearAllSaveStates}
                   className="text-red-400 hover:text-red-300 text-sm transition-colors"
                 >
                   Clear All
