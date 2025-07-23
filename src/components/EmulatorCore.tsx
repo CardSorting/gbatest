@@ -139,7 +139,7 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
         isInitializingRef.current = true;
 
         // Load BIOS file
-        const biosResponse = await fetch('/gba_bios.bin');
+        const biosResponse = await fetch(`${import.meta.env.BASE_URL}gba_bios.bin`);
         if (!biosResponse.ok) {
           throw new Error('Failed to load BIOS file');
         }
@@ -157,9 +157,9 @@ const EmulatorCore = forwardRef<EmulatorCoreRef, EmulatorCoreProps>(({ romData, 
         };
         
         try {
-          await loadScript('/resampler.js');
-          await loadScript('/XAudioServer.js');
-          await loadScript('/IodineGBAAudioGlueCode.js');
+          await loadScript(`${import.meta.env.BASE_URL}resampler.js`);
+          await loadScript(`${import.meta.env.BASE_URL}XAudioServer.js`);
+          await loadScript(`${import.meta.env.BASE_URL}IodineGBAAudioGlueCode.js`);
         } catch (audioScriptError) {
           console.warn('Failed to load XAudioJS scripts:', audioScriptError);
         }
