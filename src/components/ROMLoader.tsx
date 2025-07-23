@@ -27,9 +27,9 @@ const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
       {/* Hero Section */}
       <div className="mb-8">
         <Gamepad2 className="w-16 h-16 text-green-400 mx-auto mb-4" />
-        <h2 className="text-3xl font-bold text-white mb-2">GameBoy Advance Emulator</h2>
+        <h2 className="text-3xl font-bold text-white mb-2">Egg Plays Game Hub</h2>
         <p className="text-white/70 text-lg max-w-md mx-auto">
-          Relive your favorite GBA games directly in your browser with this high-performance emulator.
+          Welcome to the Egg Plays Game Hub! Select a game from our library to start playing. Enjoy a seamless gaming experience with full compatibility and browser-based access.
         </p>
       </div>
 
@@ -73,9 +73,9 @@ const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
           <div className="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center mb-3">
             <Gamepad2 className="w-5 h-5 text-green-400" />
           </div>
-          <h4 className="font-semibold text-white mb-2">Full Compatibility</h4>
+          <h4 className="font-semibold text-white mb-2">Ready To Play</h4>
           <p className="text-white/60 text-sm">
-            Supports all major GBA games with accurate emulation and high performance.
+            All games are pre-configured and ready to play. Just select a game and start enjoying!
           </p>
         </div>
         
@@ -103,7 +103,7 @@ const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
       {/* Legal Notice */}
       <div className="mt-8 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
         <p className="text-yellow-200 text-sm">
-          <strong>Legal Notice:</strong> Only use ROM files that you legally own. This emulator is for educational and preservation purposes.
+          <strong>Legal Notice:</strong> This game station is for educational and preservation purposes.
         </p>
       </div>
     </div>
