@@ -128,7 +128,7 @@ function App() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <Gamepad2 className="w-8 h-8 text-green-400" />
-              <h1 className="text-2xl font-bold text-white">GBA Emulator</h1>
+              <h1 className="text-2xl font-bold text-white">Egg Plays Game Hub</h1>
             </div>
             
             {romName && (

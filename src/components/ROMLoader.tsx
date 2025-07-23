@@ -29,7 +29,7 @@ const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
         <Gamepad2 className="w-16 h-16 text-green-400 mx-auto mb-4" />
         <h2 className="text-3xl font-bold text-white mb-2">Egg Plays Game Hub</h2>
         <p className="text-white/70 text-lg max-w-md mx-auto">
-          Welcome to the Egg Plays Game Hub! Select a game from our library to start playing. Enjoy a seamless gaming experience with full compatibility and browser-based access.
+          Welcome to the Egg Plays Game Hub! Select a game from our library to start playing.
         </p>
       </div>
 
