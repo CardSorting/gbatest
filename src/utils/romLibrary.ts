@@ -9,7 +9,7 @@ export const AVAILABLE_ROMS: ROMInfo[] = [
   {
     name: "Pokemon Unbound",
     fileName: "Pokemon Unbound (v2.1.1.1).gba",
-    path: "/Pokemon Unbound (v2.1.1.1).gba"
+    path: `${import.meta.env.BASE_URL}Pokemon Unbound (v2.1.1.1).gba`
   }
 ];
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Gamepad2, Play, FileText } from './icons';
+import { Gamepad2, Play, FileText, Upload } from './icons';
 import { AVAILABLE_ROMS, loadROMFromLibrary, ROMInfo } from '../utils/romLibrary';
 
 interface ROMLoaderProps {
@@ -8,6 +8,7 @@ interface ROMLoaderProps {
 
 const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
 
   const handleLibraryROMLoad = useCallback(async (romInfo: ROMInfo) => {
     setIsLoading(true);
@@ -21,6 +22,45 @@ const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
       setIsLoading(false);
     }
   }, [onROMLoad]);
+
+  const handleFileLoad = useCallback(async (file: File) => {
+    setIsLoading(true);
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      onROMLoad(arrayBuffer, file.name);
+    } catch (error) {
+      console.error('Failed to load ROM file:', error);
+      alert(error instanceof Error ? error.message : 'Failed to load ROM file');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [onROMLoad]);
+
+  const handleFileInput = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      handleFileLoad(file);
+    }
+  }, [handleFileLoad]);
+
+  const handleDrop = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragOver(false);
+    const file = event.dataTransfer.files[0];
+    if (file) {
+      handleFileLoad(file);
+    }
+  }, [handleFileLoad]);
+
+  const handleDragOver = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragOver(false);
+  }, []);
 
   return (
     <div className="text-center py-16">
@@ -42,27 +82,68 @@ const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
             <p className="text-white font-medium">Loading ROM...</p>
           </div>
         ) : (
-          <div className="grid gap-4">
-            {AVAILABLE_ROMS.map((rom) => (
-              <div
-                key={rom.fileName}
-                className="bg-white/5 rounded-lg p-4 hover:bg-white/10 transition-colors cursor-pointer border border-white/20 hover:border-green-400/50"
-                onClick={() => handleLibraryROMLoad(rom)}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <Gamepad2 className="w-8 h-8 text-green-400" />
-                    <div>
-                      <h4 className="font-semibold text-white">{rom.name}</h4>
-                      <p className="text-white/60 text-sm">{rom.fileName}</p>
+          <div className="space-y-6">
+            {/* ROM Library */}
+            <div className="grid gap-4">
+              {AVAILABLE_ROMS.map((rom) => (
+                <div
+                  key={rom.fileName}
+                  className="bg-white/5 rounded-lg p-4 hover:bg-white/10 transition-colors cursor-pointer border border-white/20 hover:border-green-400/50"
+                  onClick={() => handleLibraryROMLoad(rom)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <Gamepad2 className="w-8 h-8 text-green-400" />
+                      <div>
+                        <h4 className="font-semibold text-white">{rom.name}</h4>
+                        <p className="text-white/60 text-sm">{rom.fileName}</p>
+                      </div>
+                    </div>
+                    <div className="text-green-400">
+                      <Play className="w-5 h-5" />
                     </div>
                   </div>
-                  <div className="text-green-400">
-                    <Play className="w-5 h-5" />
-                  </div>
                 </div>
+              ))}
+            </div>
+
+            {/* Divider */}
+            <div className="flex items-center">
+              <div className="flex-1 border-t border-white/20"></div>
+              <span className="px-3 text-white/60 text-sm">or</span>
+              <div className="flex-1 border-t border-white/20"></div>
+            </div>
+
+            {/* File Drop Zone */}
+            <div
+              className={`border-2 border-dashed rounded-lg p-6 transition-colors cursor-pointer ${
+                dragOver
+                  ? 'border-green-400 bg-green-400/10'
+                  : 'border-white/30 hover:border-green-400/50 bg-white/5 hover:bg-white/10'
+              }`}
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onClick={() => document.getElementById('rom-file-input')?.click()}
+            >
+              <div className="flex flex-col items-center space-y-2">
+                <Upload className="w-8 h-8 text-green-400" />
+                <div className="text-center">
+                  <p className="text-white font-medium">Upload your own ROM</p>
+                  <p className="text-white/60 text-sm">Drop file here or click to browse</p>
+                </div>
+                <p className="text-white/40 text-xs">Supports .gba files</p>
               </div>
-            ))}
+            </div>
+
+            {/* Hidden File Input */}
+            <input
+              id="rom-file-input"
+              type="file"
+              accept=".gba"
+              onChange={handleFileInput}
+              className="hidden"
+            />
           </div>
         )}
       </div>
