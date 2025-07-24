@@ -7,9 +7,9 @@ export interface ROMInfo {
 
 export const AVAILABLE_ROMS: ROMInfo[] = [
   {
-    name: "Pokemon Unbound",
-    fileName: "Pokemon Unbound (v2.1.1.1).gba",
-    path: `${import.meta.env.BASE_URL}Pokemon Unbound (v2.1.1.1).gba`
+    name: "Pokemon - Emerald Version",
+    fileName: "Pokemon - Emerald Version (USA, Europe).gba",
+    path: `${import.meta.env.BASE_URL}Pokemon - Emerald Version (USA, Europe).gba`
   }
 ];
 

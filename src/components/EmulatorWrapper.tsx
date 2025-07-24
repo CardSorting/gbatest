@@ -1,16 +1,18 @@
 import React, { useState, useCallback, useRef, useMemo } from 'react';
 import { Volume2, VolumeX } from './icons';
-import EmulatorCore, { EmulatorCoreRef } from './EmulatorCore';
+import MGBAEmulatorCore, { MGBAEmulatorCoreRef } from './MGBAEmulatorCore';
 import TouchControlsIsolated from './TouchControlsIsolated';
 
 interface EmulatorWrapperProps {
   romData: ArrayBuffer;
+  romName: string;
   onEmulatorReady: (emulator: any) => void;
   isPlaying: boolean;
+  onInGameSave?: () => void;
 }
 
-const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, onEmulatorReady, isPlaying }) => {
-  const emulatorRef = useRef<EmulatorCoreRef>(null);
+const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onEmulatorReady, isPlaying, onInGameSave }) => {
+  const emulatorRef = useRef<MGBAEmulatorCoreRef>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [showTouchControls, setShowTouchControls] = useState(true);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -50,7 +52,7 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, onEmulatorRe
       console.warn('🔄 EmulatorWrapper: onEmulatorReady REFERENCE changed!');
     }
   }
-  prevPropsRef.current = { romData, onEmulatorReady, isPlaying };
+  prevPropsRef.current = { romData, romName, onEmulatorReady, isPlaying, onInGameSave };
   
   // Track state changes
   const prevStateRef = useRef({ isMuted, showTouchControls });
@@ -101,6 +103,10 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, onEmulatorRe
     });
   }, []);
 
+  const handleInGameSave = useCallback(() => {
+    onInGameSave?.();
+  }, [onInGameSave]);
+
   const toggleMute = useCallback(async () => {
     console.log(`🔇 ${componentIdRef.current} - toggleMute called`, { isMuted });
     if (emulatorRef.current?.emulator) {
@@ -126,12 +132,14 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, onEmulatorRe
 
   return (
     <div className="relative">
-      {/* Emulator Core - Completely Isolated */}
-      <EmulatorCore 
+      {/* mGBA Emulator Core - Completely Isolated */}
+      <MGBAEmulatorCore 
         ref={emulatorRef}
         romData={romData}
+        romName={romName}
         isPlaying={isPlaying}
         onReady={handleEmulatorReady}
+        onInGameSave={handleInGameSave}
       />
 
       {/* External Controls - Below Canvas */}
@@ -191,7 +199,9 @@ export default React.memo(EmulatorWrapper, (prevProps, nextProps) => {
     prevIsPlaying: prevProps.isPlaying,
     nextIsPlaying: nextProps.isPlaying,
     prevOnEmulatorReady: prevProps.onEmulatorReady?.toString().slice(0, 50) + '...',
-    nextOnEmulatorReady: nextProps.onEmulatorReady?.toString().slice(0, 50) + '...'
+    nextOnEmulatorReady: nextProps.onEmulatorReady?.toString().slice(0, 50) + '...',
+    prevOnInGameSave: prevProps.onInGameSave?.toString().slice(0, 50) + '...',
+    nextOnInGameSave: nextProps.onInGameSave?.toString().slice(0, 50) + '...'
   });
   
   // Check if romData reference changed
@@ -211,6 +221,13 @@ export default React.memo(EmulatorWrapper, (prevProps, nextProps) => {
   // Check if onEmulatorReady callback changed
   if (prevProps.onEmulatorReady !== nextProps.onEmulatorReady) {
     console.warn('❌ onEmulatorReady callback reference changed - will re-render');
+    console.groupEnd();
+    return false;
+  }
+
+  // Check if onInGameSave callback changed
+  if (prevProps.onInGameSave !== nextProps.onInGameSave) {
+    console.warn('❌ onInGameSave callback reference changed - will re-render');
     console.groupEnd();
     return false;
   }

@@ -1,18 +1,18 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Gamepad2, Settings, Download, RotateCcw } from './components/icons';
+import React, { useState, useCallback, useRef } from 'react';
+import { Gamepad2, RotateCcw } from './components/icons';
 import EmulatorWrapper from './components/EmulatorWrapper';
-import Controls from './components/Controls';
 import ROMLoader from './components/ROMLoader';
-import SettingsPanel from './components/SettingsPanel';
-import SaveStateManager from './components/SaveStateManager';
+import { MGBASaveStateManager } from './utils/mgbaSaveStates';
+// Import test utilities in development
+if (import.meta.env.DEV) {
+  import('./utils/testManualSaveStates');
+}
 
 function App() {
   const [romData, setRomData] = useState<ArrayBuffer | null>(null);
   const [romName, setRomName] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const [showSaveStates, setShowSaveStates] = useState(false);
-  const [emulatorRef, setEmulatorRef] = useState<any>(null);
+  const [emulatorRef, setEmulatorRef] = useState<unknown>(null);
   
   // COMPREHENSIVE DEBUG LOGGING
   const renderCountRef = useRef(0);
@@ -25,13 +25,11 @@ function App() {
     romDataLength: romData?.byteLength || 0,
     romName,
     isPlaying,
-    showSettings,
-    showSaveStates,
     hasEmulatorRef: !!emulatorRef
   });
   
   // Track state changes
-  const prevStateRef = useRef({ romData, romName, isPlaying, showSettings, showSaveStates, emulatorRef });
+  const prevStateRef = useRef({ romData, romName, isPlaying, emulatorRef });
   if (prevStateRef.current.romData !== romData) {
     console.warn('🔄 App: romData changed', { 
       prev: prevStateRef.current.romData?.byteLength || 0, 
@@ -50,30 +48,18 @@ function App() {
       current: isPlaying 
     });
   }
-  if (prevStateRef.current.showSettings !== showSettings) {
-    console.warn('🔄 App: showSettings changed', { 
-      prev: prevStateRef.current.showSettings, 
-      current: showSettings 
-    });
-  }
-  if (prevStateRef.current.showSaveStates !== showSaveStates) {
-    console.warn('🔄 App: showSaveStates changed', { 
-      prev: prevStateRef.current.showSaveStates, 
-      current: showSaveStates 
-    });
-  }
   if (prevStateRef.current.emulatorRef !== emulatorRef) {
     console.warn('🔄 App: emulatorRef changed', { 
       prev: !!prevStateRef.current.emulatorRef, 
       current: !!emulatorRef 
     });
   }
-  prevStateRef.current = { romData, romName, isPlaying, showSettings, showSaveStates, emulatorRef };
+  prevStateRef.current = { romData, romName, isPlaying, emulatorRef };
   
   console.groupEnd();
   
   // Stable callback to prevent emulator re-renders
-  const handleEmulatorReady = useCallback((emulator: any) => {
+  const handleEmulatorReady = useCallback((emulator: unknown) => {
     console.log(`🎉 ${componentIdRef.current} - handleEmulatorReady called`);
     setEmulatorRef(emulator);
   }, []);
@@ -104,21 +90,53 @@ function App() {
 
 
   const handleReset = useCallback(() => {
-    if (emulatorRef) {
-      emulatorRef.reset();
+    if (emulatorRef && typeof emulatorRef === 'object' && emulatorRef !== null) {
+      const emulator = emulatorRef as { reset: () => void };
+      emulator.reset();
     }
   }, [emulatorRef]);
 
-  const handlePause = useCallback(() => {
-    if (emulatorRef) {
-      if (isPlaying) {
-        emulatorRef.pause();
-      } else {
-        emulatorRef.resume();
+  const quickSave = useCallback(async () => {
+    if (!emulatorRef || !romName) return;
+    try {
+      const quickSaveSlot = 0; // Use slot 0 for quick saves
+      
+      let screenshot: string | undefined;
+      try {
+        // Try to capture screenshot from canvas (if available)
+        const canvas = document.querySelector('canvas');
+        if (canvas) {
+          screenshot = canvas.toDataURL('image/png');
+        }
+      } catch (error) {
+        console.warn('Failed to capture screenshot for quick save:', error);
       }
-      setIsPlaying(!isPlaying);
+
+      // Create save state using mGBA
+      const emulator = emulatorRef as { emulator?: unknown };
+      if (emulator.emulator) {
+        await MGBASaveStateManager.createSaveState(
+          emulator.emulator,
+          romName,
+          quickSaveSlot,
+          screenshot,
+          'Quick Save'
+        );
+        console.log('Quick save created successfully (mGBA)');
+      } else {
+        console.warn('mGBA emulator not available for quick save');
+      }
+    } catch (error) {
+      console.error('Quick save failed:', error);
     }
-  }, [emulatorRef, isPlaying]);
+  }, [emulatorRef, romName]);
+
+  const onInGameSaveRef = useRef(quickSave);
+  onInGameSaveRef.current = quickSave;
+
+  const stableOnInGameSave = useCallback(() => {
+    onInGameSaveRef.current();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-green-900">
@@ -145,25 +163,12 @@ function App() {
                     onClick={handleReset}
                     className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
                     title="Reset Game"
+                    aria-label="Reset current game"
                   >
                     <RotateCcw className="w-5 h-5 text-white" />
                   </button>
-                  <button
-                    onClick={() => setShowSaveStates(!showSaveStates)}
-                    className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
-                    title="Save States"
-                  >
-                    <Download className="w-5 h-5 text-white" />
-                  </button>
                 </>
               )}
-              <button
-                onClick={() => setShowSettings(!showSettings)}
-                className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
-                title="Settings"
-              >
-                <Settings className="w-5 h-5 text-white" />
-              </button>
             </div>
           </div>
         </div>
@@ -179,33 +184,16 @@ function App() {
               ) : (
                 <EmulatorWrapper
                   romData={romData}
+                  romName={romName}
                   onEmulatorReady={handleEmulatorReady}
                   isPlaying={isPlaying}
+                  onInGameSave={stableOnInGameSave}
                 />
               )}
             </div>
           </div>
         </div>
       </main>
-
-      {/* Settings Panel */}
-      {showSettings && (
-        <SettingsPanel
-          isOpen={showSettings}
-          onClose={() => setShowSettings(false)}
-          emulatorRef={emulatorRef}
-        />
-      )}
-
-      {/* Save State Manager */}
-      {showSaveStates && romData && (
-        <SaveStateManager
-          isOpen={showSaveStates}
-          onClose={() => setShowSaveStates(false)}
-          emulatorRef={emulatorRef}
-          romName={romName}
-        />
-      )}
     </div>
   );
 }
