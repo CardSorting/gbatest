@@ -13,7 +13,7 @@ import {
 import { NavigationMenuWidth } from '../navigation-menu/consts.tsx';
 import { GripperHandle } from '../shared/gripper-handle.tsx';
 
-type ScreenWrapperProps = RndProps & { $areItemsDraggable: boolean };
+type ScreenWrapperProps = RndProps;
 
 const defaultGBACanvasWidth = 240;
 const defaultGBACanvasHeight = 160;
@@ -52,19 +52,6 @@ const ScreenWrapper = styled(Rnd)<ScreenWrapperProps>`
     height: 100dvh;
   }
 
-  &::after {
-    content: '';
-    position: absolute;
-    top: -2px;
-    left: -2px;
-    right: -2px;
-    bottom: -2px;
-    margin: 2px;
-    pointer-events: none;
-    border: 2px dashed ${({ theme }) => theme.gbaThemeBlue};
-    visibility: ${({ $areItemsDraggable }) =>
-      $areItemsDraggable ? 'visible' : 'hidden'};
-  }
 `;
 
 // overrides rnd styles to fallback to css
@@ -159,7 +146,7 @@ export const Screen = () => {
               rndRef.current?.resizableElement.current?.getBoundingClientRect()
           });
       }}
-      onDragStop={(_, data) => {
+      onDragStop={(_: any, data: any) => {
         setLayout('screen', { position: { x: data.x, y: data.y } });
       }}
       onResizeStart={() => {
@@ -169,13 +156,12 @@ export const Screen = () => {
               rndRef.current?.resizableElement.current?.getBoundingClientRect()
           });
       }}
-      onResizeStop={(_1, _2, ref, _3, position) => {
+      onResizeStop={(_1: any, _2: any, ref: any, _3: any, position: any) => {
         setLayout('screen', {
           size: { width: ref.clientWidth, height: ref.clientHeight },
           position: { ...position }
         });
       }}
-      $areItemsDraggable={areItemsDraggable}
     >
       <RenderCanvas
         data-testid="screen-wrapper:render-canvas"

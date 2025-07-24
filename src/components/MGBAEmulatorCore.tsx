@@ -381,12 +381,6 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
           }}
         />
         
-        {/* mGBA Info Overlay */}
-        {!isLoading && (
-          <div className="absolute top-2 right-2 bg-black/50 rounded px-2 py-1">
-            <span className="text-xs text-green-400 font-mono">mGBA</span>
-          </div>
-        )}
       </div>
     </div>
   );
