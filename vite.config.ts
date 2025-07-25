@@ -29,6 +29,14 @@ export default defineConfig({
     target: 'esnext',
     rollupOptions: {
       external: [],
+      output: {
+        assetFileNames: (assetInfo) => {
+          if (assetInfo.name && assetInfo.name.endsWith('.wasm')) {
+            return 'assets/[name][extname]';
+          }
+          return 'assets/[name]-[hash][extname]';
+        },
+      },
     },
   },
   server: {
