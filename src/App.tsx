@@ -2,6 +2,7 @@ import React, { useState, useCallback, useRef } from 'react';
 import { Gamepad2, RotateCcw } from './components/icons';
 import EmulatorWrapper from './components/EmulatorWrapper';
 import ROMLoader from './components/ROMLoader';
+import PWAInstallButton from './components/PWAInstallButton';
 import { MGBASaveStateManager } from './utils/mgbaSaveStates';
 // Import test utilities in development
 if (import.meta.env.DEV) {
@@ -194,6 +195,8 @@ function App() {
           </div>
         </div>
       </main>
+      
+      <PWAInstallButton />
     </div>
   );
 }

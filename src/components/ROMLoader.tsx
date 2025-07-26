@@ -1,22 +1,72 @@
 import React, { useCallback, useState } from 'react';
 import { Gamepad2, Play, FileText } from './icons';
-import { AVAILABLE_ROMS, loadROMFromLibrary, ROMInfo } from '../utils/romLibrary';
+import { AVAILABLE_ROMS, loadROMFromLibrary, ROMInfo, getEssentialROMs, getPopularROMs, getExtendedROMs } from '../utils/romLibrary';
+import { loadExternalROM } from '../utils/externalROMLoader';
 
 interface ROMLoaderProps {
   onROMLoad: (data: ArrayBuffer, name: string) => void;
 }
 
+interface ROMCardProps {
+  rom: ROMInfo;
+  onLoad: (rom: ROMInfo) => void;
+}
+
+const ROMCard: React.FC<ROMCardProps> = ({ rom, onLoad }) => {
+  const getTierColor = (tier: string) => {
+    switch (tier) {
+      case 'essential': return 'text-blue-400';
+      case 'popular': return 'text-green-400';
+      case 'extended': return 'text-purple-400';
+      default: return 'text-gray-400';
+    }
+  };
+
+  const getTierBorder = (tier: string) => {
+    switch (tier) {
+      case 'essential': return 'hover:border-blue-400/50';
+      case 'popular': return 'hover:border-green-400/50';
+      case 'extended': return 'hover:border-purple-400/50';
+      default: return 'hover:border-gray-400/50';
+    }
+  };
+
+  return (
+    <div
+      className={`bg-white/5 rounded-lg p-4 hover:bg-white/10 transition-colors cursor-pointer border border-white/20 ${getTierBorder(rom.tier)}`}
+      onClick={() => onLoad(rom)}
+    >
+      <div className="flex items-start justify-between">
+        <div className="flex items-center space-x-3 flex-1">
+          <Gamepad2 className={`w-8 h-8 ${getTierColor(rom.tier)}`} />
+          <div className="flex-1 text-left">
+            <h4 className="font-semibold text-white">{rom.name}</h4>
+            {rom.description && (
+              <p className="text-white/60 text-sm mt-1">{rom.description}</p>
+            )}
+            <p className="text-white/40 text-xs mt-1">{rom.fileName}</p>
+          </div>
+        </div>
+        <div className={`${getTierColor(rom.tier)} flex-shrink-0 ml-3`}>
+          <Play className="w-5 h-5" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLibraryROMLoad = useCallback(async (romInfo: ROMInfo) => {
+  const handleROMLoad = useCallback(async (romInfo: ROMInfo) => {
     setIsLoading(true);
     try {
+      // All ROMs are now included in the build for instant loading
       const { data, name } = await loadROMFromLibrary(romInfo);
       onROMLoad(data, name);
     } catch (error) {
-      console.error('Failed to load ROM from library:', error);
-      alert(error instanceof Error ? error.message : 'Failed to load ROM from library');
+      console.error('Failed to load ROM:', error);
+      alert(error instanceof Error ? error.message : 'Failed to load ROM');
     } finally {
       setIsLoading(false);
     }
@@ -34,7 +84,7 @@ const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
       </div>
 
       {/* ROM Library */}
-      <div className="space-y-4">
+      <div className="space-y-6">
         <h3 className="text-xl font-semibold text-white mb-4">Select a Game</h3>
         {isLoading ? (
           <div className="space-y-4">
@@ -42,27 +92,48 @@ const ROMLoader: React.FC<ROMLoaderProps> = ({ onROMLoad }) => {
             <p className="text-white font-medium">Loading ROM...</p>
           </div>
         ) : (
-          <div className="grid gap-4">
-            {AVAILABLE_ROMS.map((rom) => (
-              <div
-                key={rom.fileName}
-                className="bg-white/5 rounded-lg p-4 hover:bg-white/10 transition-colors cursor-pointer border border-white/20 hover:border-green-400/50"
-                onClick={() => handleLibraryROMLoad(rom)}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <Gamepad2 className="w-8 h-8 text-green-400" />
-                    <div>
-                      <h4 className="font-semibold text-white">{rom.name}</h4>
-                      <p className="text-white/60 text-sm">{rom.fileName}</p>
-                    </div>
-                  </div>
-                  <div className="text-green-400">
-                    <Play className="w-5 h-5" />
-                  </div>
-                </div>
+          <div className="space-y-8">
+            {/* Essential ROMs */}
+            <div>
+              <div className="flex items-center space-x-2 mb-4">
+                <div className="w-3 h-3 bg-blue-400 rounded-full"></div>
+                <h4 className="text-lg font-semibold text-white">Official Games</h4>
+                <span className="px-2 py-1 bg-blue-500/20 text-blue-300 text-xs rounded-full">INSTANT LOAD</span>
               </div>
-            ))}
+              <div className="grid gap-3">
+                {getEssentialROMs().map((rom) => (
+                  <ROMCard key={rom.fileName} rom={rom} onLoad={handleROMLoad} />
+                ))}
+              </div>
+            </div>
+
+            {/* Popular ROMs */}
+            <div>
+              <div className="flex items-center space-x-2 mb-4">
+                <div className="w-3 h-3 bg-green-400 rounded-full"></div>
+                <h4 className="text-lg font-semibold text-white">Popular ROM Hacks</h4>
+                <span className="px-2 py-1 bg-green-500/20 text-green-300 text-xs rounded-full">INSTANT LOAD</span>
+              </div>
+              <div className="grid gap-3">
+                {getPopularROMs().map((rom) => (
+                  <ROMCard key={rom.fileName} rom={rom} onLoad={handleROMLoad} />
+                ))}
+              </div>
+            </div>
+
+            {/* Extended ROMs */}
+            <div>
+              <div className="flex items-center space-x-2 mb-4">
+                <div className="w-3 h-3 bg-purple-400 rounded-full"></div>
+                <h4 className="text-lg font-semibold text-white">Extended Library</h4>
+                <span className="px-2 py-1 bg-purple-500/20 text-purple-300 text-xs rounded-full">INSTANT LOAD</span>
+              </div>
+              <div className="grid gap-3">
+                {getExtendedROMs().map((rom) => (
+                  <ROMCard key={rom.fileName} rom={rom} onLoad={handleROMLoad} />
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>

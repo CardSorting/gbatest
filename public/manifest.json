@@ -1,0 +1,46 @@
+{
+  "name": "GBA Game Station",
+  "short_name": "GBA Station",
+  "description": "Game Boy Advance emulator web app with ROM library",
+  "start_url": "/gbatest/",
+  "display": "standalone",
+  "background_color": "#1f2937",
+  "theme_color": "#3b82f6",
+  "orientation": "landscape-primary",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/gbatest/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/gbatest/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable any"
+    }
+  ],
+  "share_target": {
+    "action": "/gbatest/",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "rom",
+          "accept": [".gba", ".gbc", ".gb"]
+        }
+      ]
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "/gbatest/",
+      "accept": {
+        "application/octet-stream": [".gba", ".gbc", ".gb"]
+      }
+    }
+  ]
+}
