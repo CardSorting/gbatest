@@ -76,7 +76,7 @@ const copyRomsPlugin = () => ({
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), wasmPlugin(), copyRomsPlugin()],
-  base: '/gbatest/',
+  base: '/',
   publicDir: false, // Disable automatic public directory copying
   resolve: {
     alias: {

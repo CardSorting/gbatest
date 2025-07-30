@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef, useCallback } from 'react';
 import { MGBASaveStateManager, MGBASaveState } from '../utils/mgbaSaveStates';
-import * as mGBA from '@thenick775/mgba-wasm';
+import mGBA from '@thenick775/mgba-wasm';
 
 interface MGBAEmulatorCoreProps {
   romData: ArrayBuffer;
@@ -34,8 +34,49 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
   const lastRomDataRef = useRef<ArrayBuffer | null>(null);
   const isInitializingRef = useRef(false);
   const componentIdRef = useRef(`MGBACore-${Math.random().toString(36).substr(2, 9)}`);
+  const onReadyCallbackRef = useRef(onReady);
+  const onInGameSaveCallbackRef = useRef(onInGameSave);
+  
+  // Update callback refs but don't trigger re-initialization
+  onReadyCallbackRef.current = onReady;
+  onInGameSaveCallbackRef.current = onInGameSave;
 
-  console.log(`🎮 ${componentIdRef.current} - Render with ROM: ${romName}`);
+  // COMPREHENSIVE RENDER DEBUGGING
+  const renderCountRef = useRef(0);
+  const prevPropsRef = useRef({ romData, romName, isPlaying, onReady, onInGameSave });
+  const prevStateRef = useRef({ isLoading, error });
+  
+  renderCountRef.current++;
+  
+  if (import.meta.env.DEV) {
+    // Track what caused this render
+    let renderCauses = [];
+    if (prevPropsRef.current.romData !== romData) renderCauses.push('romData ref changed');
+    if (prevPropsRef.current.romName !== romName) renderCauses.push('romName changed');
+    if (prevPropsRef.current.isPlaying !== isPlaying) renderCauses.push(`isPlaying: ${prevPropsRef.current.isPlaying} → ${isPlaying}`);
+    if (prevPropsRef.current.onReady !== onReady) renderCauses.push('onReady ref changed');
+    if (prevPropsRef.current.onInGameSave !== onInGameSave) renderCauses.push('onInGameSave ref changed');
+    if (prevStateRef.current.isLoading !== isLoading) renderCauses.push(`isLoading: ${prevStateRef.current.isLoading} → ${isLoading}`);
+    if (prevStateRef.current.error !== error) renderCauses.push('error changed');
+    
+    const renderCause = renderCauses.length > 0 ? renderCauses.join(', ') : 
+                       renderCountRef.current === 1 ? 'initial render' : 'unknown trigger';
+    
+    console.group(`🎮 ${componentIdRef.current} - RENDER #${renderCountRef.current}`);
+    console.log(`📍 Render Cause: ${renderCause}`);
+    console.log(`📊 Props:`, { 
+      romDataLength: romData?.byteLength || 0,
+      romName,
+      isPlaying,
+      hasOnReady: !!onReady,
+      hasOnInGameSave: !!onInGameSave
+    });
+    console.log(`📊 State:`, { isLoading, error: !!error });
+    console.groupEnd();
+    
+    prevPropsRef.current = { romData, romName, isPlaying, onReady, onInGameSave };
+    prevStateRef.current = { isLoading, error };
+  }
 
   // Create save state with screenshot
   const createSaveState = useCallback(async (slot: number, name?: string) => {
@@ -87,11 +128,17 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
     emulator: emulatorRef.current,
     sendKey: (action: 'keyDown' | 'keyUp', keyName: string) => {
       if (emulatorRef.current) {
+        if (import.meta.env.DEV) {
+          console.log(`🎮 MGBACore sendKey: ${action} ${keyName}`);
+        }
+        
         if (action === 'keyDown') {
           emulatorRef.current.buttonPress(keyName);
         } else {
           emulatorRef.current.buttonUnpress(keyName);
         }
+      } else if (import.meta.env.DEV) {
+        console.warn('❌ sendKey called but emulator not ready');
       }
     },
     createSaveState,
@@ -111,14 +158,29 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
 
         if (!canvasRef.current || !romData) return;
         
-        // Content-based comparison to prevent re-initialization with same ROM data
+        // Improved stability: prevent re-initialization with same ROM data
         const isSameRom = lastRomDataRef.current && 
-          lastRomDataRef.current.byteLength === romData.byteLength;
+          lastRomDataRef.current.byteLength === romData.byteLength &&
+          emulatorRef.current && mgbaInstanceRef.current;
         
-        if ((isSameRom && emulatorRef.current) || isInitializingRef.current) {
+        if (isSameRom || isInitializingRef.current) {
           console.log('⏭️ Skipping initialization - same ROM or already initializing');
           setIsLoading(false);
+          if (onReadyCallbackRef.current && emulatorRef.current) {
+            onReadyCallbackRef.current(emulatorRef.current);
+          }
           return;
+        }
+        
+        // Clean up existing emulator to prevent timing conflicts
+        if (emulatorRef.current && mgbaInstanceRef.current) {
+          try {
+            emulatorRef.current.pause();
+            // Allow some time for cleanup before reinitializing
+            await new Promise(resolve => setTimeout(resolve, 100));
+          } catch (error) {
+            console.warn('Error during emulator cleanup:', error);
+          }
         }
         
         isInitializingRef.current = true;
@@ -143,12 +205,12 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
             // Ensure WASM files are loaded from the correct path
             return scriptDirectory + path;
           },
-          // Fix timing settings for correct GBA emulation speed
-          videoSync: true,           // Enable frame limiting
-          audioSync: true,           // Enable audio-based timing  
-          baseFpsTarget: 59.7275,    // GBA native frame rate (16,777,216 Hz ÷ 280,896 cycles)
+          // Stable timing settings to prevent acceleration on re-renders
+          videoSync: false,          // Disable frame limiting to prevent timing conflicts
+          audioSync: false,          // Disable audio sync initially
           frameSkip: 0,
-          timestepSync: true         // Keep fixed timestep but with correct FPS
+          // Don't set custom FPS target - let mGBA use its defaults
+          timestepSync: false        // Disable custom timestep to prevent timing conflicts
         };
 
         // Create mGBA instance
@@ -159,6 +221,15 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // The mgbaInstance IS the emulator - no wrapper needed
         console.log('🎮 Using mGBA instance as emulator...');
         emulatorRef.current = mgbaInstance;
+        
+        // Set proper emulation speed after initialization
+        try {
+          // Reset to default timing settings using type assertion
+          (mgbaInstance as any).setFPSTarget(59.7275); // GBA native frame rate
+          (mgbaInstance as any).enableAudio();
+        } catch (error) {
+          console.warn('Could not set timing settings:', error);
+        }
 
         // Initialize mGBA file system
         console.log('📁 Initializing mGBA file system...');
@@ -238,9 +309,9 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         keyboardCleanup = setupKeyboardControls();
         
         // Notify parent that emulator is ready
-        if (onReady) {
+        if (onReadyCallbackRef.current) {
           console.log('🎉 Calling onReady callback');
-          onReady(mgbaInstance);
+          onReadyCallbackRef.current(mgbaInstance);
         }
         
         console.log('✅ mGBA emulator initialization complete');
@@ -263,10 +334,11 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         'ArrowRight': 'Right',
         'KeyZ': 'A',
         'KeyX': 'B',
-        'KeyA': 'L',
-        'KeyS': 'R',
+        'KeyQ': 'L',      // Q for Left shoulder
+        'KeyW': 'R',      // W for Right shoulder  
         'Enter': 'Start',
-        'Backspace': 'Select'
+        'ShiftLeft': 'Select',
+        'ShiftRight': 'Select'
       };
 
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -313,7 +385,7 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
       lastRomDataRef.current = null;
       isInitializingRef.current = false;
     };
-  }, [romData, onReady]);
+  }, [romData]); // Remove onReady from dependencies to prevent re-initialization
 
   // Handle play/pause state changes
   useEffect(() => {
@@ -328,18 +400,18 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
 
   // Monitor for auto-saves (placeholder - mGBA handles this internally)
   useEffect(() => {
-    if (!isPlaying || !onInGameSave) return;
+    if (!isPlaying) return;
 
     // mGBA auto-saves to its internal file system
     // We can trigger our callback when we detect saves
     const autoSaveInterval = setInterval(() => {
-      if (emulatorRef.current) {
-        onInGameSave();
+      if (emulatorRef.current && onInGameSaveCallbackRef.current) {
+        onInGameSaveCallbackRef.current();
       }
     }, 10000); // Check every 10 seconds
 
     return () => clearInterval(autoSaveInterval);
-  }, [isPlaying, onInGameSave]);
+  }, [isPlaying]); // Remove onInGameSave from dependencies
 
   if (error) {
     return (
@@ -389,32 +461,30 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
 MGBAEmulatorCore.displayName = 'MGBAEmulatorCore';
 
 export default React.memo(MGBAEmulatorCore, (prevProps, nextProps) => {
-  console.log('🔍 MGBAEmulatorCore React.memo comparison');
+  if (import.meta.env.DEV) {
+    console.log('🔍 MGBAEmulatorCore React.memo comparison');
+  }
   
   // Check if romData reference changed
   if (prevProps.romData !== nextProps.romData) {
-    console.log('❌ romData reference changed - will re-render');
+    if (import.meta.env.DEV) {
+      console.log('❌ romData reference changed - will re-render');
+    }
     return false;
   }
   
   // Check if isPlaying changed
   if (prevProps.isPlaying !== nextProps.isPlaying) {
-    console.log('❌ isPlaying changed - will re-render');
+    if (import.meta.env.DEV) {
+      console.log('❌ isPlaying changed - will re-render');
+    }
     return false;
   }
   
-  // Check if onReady callback changed
-  if (prevProps.onReady !== nextProps.onReady) {
-    console.log('❌ onReady callback reference changed - will re-render');
-    return false;
-  }
-
-  // Check if onInGameSave callback changed
-  if (prevProps.onInGameSave !== nextProps.onInGameSave) {
-    console.log('❌ onInGameSave callback reference changed - will re-render');
-    return false;
-  }
+  // Don't check onReady and onInGameSave callbacks since we use refs now
   
-  console.log('✅ Props are identical - skipping re-render');
+  if (import.meta.env.DEV) {
+    console.log('✅ Props are identical - skipping re-render');
+  }
   return true;
 });

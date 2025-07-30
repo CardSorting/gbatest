@@ -24,89 +24,69 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
   const touchStateRef = useRef<{[key: string]: boolean}>({});
   const touchSettingsRef = useRef(touchSettings);
   
-  // COMPREHENSIVE DEBUG LOGGING
+  // COMPREHENSIVE RENDER DEBUGGING
   const renderCountRef = useRef(0);
-  const componentIdRef = useRef(`TouchControlsIsolated-${Math.random().toString(36).substr(2, 9)}`);
+  const componentIdRef = useRef(`TouchControls-${Math.random().toString(36).substr(2, 5)}`);
+  const prevPropsRef = useRef({ onSendKey, isVisible, onToggleVisibility });
+  const prevStateRef = useRef({ showSettings, touchSettings });
+  const lastTouchInteractionRef = useRef<string>('none');
+  
   renderCountRef.current++;
   
-  console.group(`📱 ${componentIdRef.current} - RENDER #${renderCountRef.current}`);
-  console.log('Props:', { 
-    isVisible,
-    hasOnSendKey: !!onSendKey,
-    hasOnToggleVisibility: !!onToggleVisibility,
-    onSendKeyRef: onSendKey?.toString().slice(0, 50) + '...',
-    onToggleVisibilityRef: onToggleVisibility?.toString().slice(0, 50) + '...'
-  });
-  console.log('State:', { 
-    showSettings,
-    touchSettings,
-    touchStateKeys: Object.keys(touchStateRef.current)
-  });
-  
-  // Track prop changes
-  const prevPropsRef = useRef<TouchControlsIsolatedProps | null>(null);
-  if (prevPropsRef.current) {
-    if (prevPropsRef.current.isVisible !== isVisible) {
-      console.warn('🔄 TouchControlsIsolated: isVisible changed', { 
-        prev: prevPropsRef.current.isVisible, 
-        current: isVisible 
-      });
-    }
-    if (prevPropsRef.current.onSendKey !== onSendKey) {
-      console.warn('🔄 TouchControlsIsolated: onSendKey REFERENCE changed!');
-    }
-    if (prevPropsRef.current.onToggleVisibility !== onToggleVisibility) {
-      console.warn('🔄 TouchControlsIsolated: onToggleVisibility REFERENCE changed!');
-    }
+  if (import.meta.env.DEV) {
+    // Track what caused this render
+    let renderCauses = [];
+    if (prevPropsRef.current.onSendKey !== onSendKey) renderCauses.push('onSendKey ref changed');
+    if (prevPropsRef.current.isVisible !== isVisible) renderCauses.push(`isVisible: ${prevPropsRef.current.isVisible} → ${isVisible}`);
+    if (prevPropsRef.current.onToggleVisibility !== onToggleVisibility) renderCauses.push('onToggleVisibility ref changed');
+    if (prevStateRef.current.showSettings !== showSettings) renderCauses.push(`showSettings: ${prevStateRef.current.showSettings} → ${showSettings}`);
+    if (prevStateRef.current.touchSettings !== touchSettings) renderCauses.push('touchSettings object changed');
+    
+    const renderCause = renderCauses.length > 0 ? renderCauses.join(', ') : 
+                       renderCountRef.current === 1 ? 'initial render' : 'unknown trigger';
+    
+    console.group(`📱 ${componentIdRef.current} - RENDER #${renderCountRef.current}`);
+    console.log(`📍 Render Cause: ${renderCause}`);
+    console.log(`📊 Props:`, { isVisible, hasOnSendKey: !!onSendKey, hasOnToggleVisibility: !!onToggleVisibility });
+    console.log(`📊 State:`, { showSettings, touchSettings });
+    console.log(`👆 Last Touch: ${lastTouchInteractionRef.current}`);
+    console.groupEnd();
+    
+    prevPropsRef.current = { onSendKey, isVisible, onToggleVisibility };
+    prevStateRef.current = { showSettings, touchSettings };
   }
-  prevPropsRef.current = { onSendKey, isVisible, onToggleVisibility };
-  
-  // Track state changes
-  const prevStateRef = useRef({ showSettings, touchSettings });
-  if (prevStateRef.current.showSettings !== showSettings) {
-    console.warn('🔄 TouchControlsIsolated: showSettings changed', { 
-      prev: prevStateRef.current.showSettings, 
-      current: showSettings 
-    });
-  }
-  if (prevStateRef.current.touchSettings !== touchSettings) {
-    console.warn('🔄 TouchControlsIsolated: touchSettings changed', { 
-      prev: prevStateRef.current.touchSettings, 
-      current: touchSettings 
-    });
-  }
-  prevStateRef.current = { showSettings, touchSettings };
-  
-  console.groupEnd();
 
   // Keep touch settings ref in sync
   React.useEffect(() => {
     touchSettingsRef.current = touchSettings;
   }, [touchSettings]);
 
-  // Touch control key mapping
+  // Touch control key mapping (fixed to match mGBA expectations)
   const TOUCH_KEY_MAP = useMemo(() => ({
-    'up': 'UP',
-    'down': 'DOWN',
-    'left': 'LEFT',
-    'right': 'RIGHT',
+    'up': 'Up',
+    'down': 'Down', 
+    'left': 'Left',
+    'right': 'Right',
     'a': 'A',
     'b': 'B',
     'l': 'L',
     'r': 'R',
-    'start': 'START',
-    'select': 'SELECT'
+    'start': 'Start',
+    'select': 'Select'
   } as const), []);
 
   const handleTouchStart = useCallback((key: string) => {
-    console.log(`👆 ${componentIdRef.current} - handleTouchStart:`, { key, isVisible });
+    if (import.meta.env.DEV) {
+      lastTouchInteractionRef.current = `touchStart:${key}@${Date.now()}`;
+      console.log(`👆 ${componentIdRef.current} - handleTouchStart: ${key}`);
+    }
+    
     if (!isVisible) return;
 
     if (!touchStateRef.current[key]) {
       touchStateRef.current[key] = true;
       const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
       if (keyName !== undefined) {
-        console.log(`🎮 Sending keyDown:`, { key, keyName });
         onSendKey('keyDown', keyName);
         
         // Haptic feedback
@@ -118,12 +98,15 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
   }, [TOUCH_KEY_MAP, onSendKey, isVisible]);
 
   const handleTouchEnd = useCallback((key: string) => {
-    console.log(`👆 ${componentIdRef.current} - handleTouchEnd:`, { key });
+    if (import.meta.env.DEV) {
+      lastTouchInteractionRef.current = `touchEnd:${key}@${Date.now()}`;
+      console.log(`👆 ${componentIdRef.current} - handleTouchEnd: ${key}`);
+    }
+    
     if (touchStateRef.current[key]) {
       touchStateRef.current[key] = false;
       const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
       if (keyName !== undefined) {
-        console.log(`🎮 Sending keyUp:`, { key, keyName });
         onSendKey('keyUp', keyName);
       }
     }
@@ -368,38 +351,36 @@ const TouchControlsIsolated: React.FC<TouchControlsIsolatedProps> = ({
 };
 
 export default React.memo(TouchControlsIsolated, (prevProps, nextProps) => {
-  console.group('🔍 TouchControlsIsolated React.memo comparison');
-  console.log('Comparing props:', {
-    prevIsVisible: prevProps.isVisible,
-    nextIsVisible: nextProps.isVisible,
-    prevOnSendKey: prevProps.onSendKey?.toString().slice(0, 50) + '...',
-    nextOnSendKey: nextProps.onSendKey?.toString().slice(0, 50) + '...',
-    prevOnToggleVisibility: prevProps.onToggleVisibility?.toString().slice(0, 50) + '...',
-    nextOnToggleVisibility: nextProps.onToggleVisibility?.toString().slice(0, 50) + '...'
-  });
+  if (import.meta.env.DEV) {
+    console.log('🔍 TouchControlsIsolated React.memo comparison');
+  }
   
   // Check if isVisible changed
   if (prevProps.isVisible !== nextProps.isVisible) {
-    console.warn('❌ isVisible changed - will re-render');
-    console.groupEnd();
+    if (import.meta.env.DEV) {
+      console.log('❌ isVisible changed - will re-render');
+    }
     return false;
   }
   
   // Check if onSendKey callback changed
   if (prevProps.onSendKey !== nextProps.onSendKey) {
-    console.warn('❌ onSendKey callback reference changed - will re-render');
-    console.groupEnd();
+    if (import.meta.env.DEV) {
+      console.log('❌ onSendKey callback reference changed - will re-render');
+    }
     return false;
   }
   
   // Check if onToggleVisibility callback changed
   if (prevProps.onToggleVisibility !== nextProps.onToggleVisibility) {
-    console.warn('❌ onToggleVisibility callback reference changed - will re-render');
-    console.groupEnd();
+    if (import.meta.env.DEV) {
+      console.log('❌ onToggleVisibility callback reference changed - will re-render');
+    }
     return false;
   }
   
-  console.log('✅ Props are identical - skipping re-render');
-  console.groupEnd();
+  if (import.meta.env.DEV) {
+    console.log('✅ Props are identical - skipping re-render');
+  }
   return true;
 });
