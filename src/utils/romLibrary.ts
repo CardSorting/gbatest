@@ -222,6 +222,71 @@ export const AVAILABLE_ROMS: ROMInfo[] = [
     path: `${import.meta.env.BASE_URL}pokeprism (v0.95.0254).gbc`,
     tier: 'extended',
     description: "Enhanced Crystal with new regions and features"
+  },
+
+  // Classic Game Boy/Game Boy Color Pokemon Games
+  {
+    name: "Pocket Monsters - Green Version - English Edition",
+    fileName: "Pocket Monsters - Green Version - English Edition (Taiwan) (En) (Pirate).gb",
+    path: `${import.meta.env.BASE_URL}Pocket Monsters - Green Version - English Edition (Taiwan) (En) (Pirate).gb`,
+    tier: 'extended',
+    description: "English translation of Pokemon Green Version"
+  },
+  {
+    name: "Pokemon - Blue Version",
+    fileName: "Pokemon - Blue Version (USA, Europe) (SGB Enhanced).gb",
+    path: `${import.meta.env.BASE_URL}Pokemon - Blue Version (USA, Europe) (SGB Enhanced).gb`,
+    tier: 'extended',
+    description: "Classic Pokemon Blue Version for Game Boy"
+  },
+  {
+    name: "Pokemon - Crystal Version",
+    fileName: "Pokemon - Crystal Version (USA).gbc",
+    path: `${import.meta.env.BASE_URL}Pokemon - Crystal Version (USA).gbc`,
+    tier: 'extended',
+    description: "Official Pokemon Crystal Version"
+  },
+  {
+    name: "Pokemon - Gold Version",
+    fileName: "Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible).gbc",
+    path: `${import.meta.env.BASE_URL}Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible).gbc`,
+    tier: 'extended',
+    description: "Classic Pokemon Gold Version"
+  },
+  {
+    name: "Pokemon - Red Version",
+    fileName: "Pokemon - Red Version (USA, Europe) (SGB Enhanced).gb",
+    path: `${import.meta.env.BASE_URL}Pokemon - Red Version (USA, Europe) (SGB Enhanced).gb`,
+    tier: 'extended',
+    description: "The original Pokemon Red Version"
+  },
+  {
+    name: "Pokemon - Yellow Version - Special Pikachu Edition",
+    fileName: "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (1999-02-22) (Beta) (CGB+SGB Enhanced).gb",
+    path: `${import.meta.env.BASE_URL}Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (1999-02-22) (Beta) (CGB+SGB Enhanced).gb`,
+    tier: 'extended',
+    description: "Special Pikachu Edition with enhanced features"
+  },
+  {
+    name: "Pokemon Pinball",
+    fileName: "Pokemon Pinball (USA, Australia) (Rumble Version) (SGB Enhanced) (GB Compatible).gbc",
+    path: `${import.meta.env.BASE_URL}Pokemon Pinball (USA, Australia) (Rumble Version) (SGB Enhanced) (GB Compatible).gbc`,
+    tier: 'extended',
+    description: "Original Pokemon Pinball with rumble support"
+  },
+  {
+    name: "Pokemon Puzzle Challenge",
+    fileName: "Pokemon Puzzle Challenge (USA, Australia).gbc",
+    path: `${import.meta.env.BASE_URL}Pokemon Puzzle Challenge (USA, Australia).gbc`,
+    tier: 'extended',
+    description: "Pokemon-themed puzzle game"
+  },
+  {
+    name: "Pokemon Trading Card Game",
+    fileName: "Pokemon Trading Card Game (Europe) (En,Fr,De) (Rev 1) (SGB Enhanced) (GB Compatible).gbc",
+    path: `${import.meta.env.BASE_URL}Pokemon Trading Card Game (Europe) (En,Fr,De) (Rev 1) (SGB Enhanced) (GB Compatible).gbc`,
+    tier: 'extended',
+    description: "Official Pokemon Trading Card Game"
   }
 ];
 
