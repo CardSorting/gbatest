@@ -10,11 +10,7 @@ interface TouchControlsProps {
 const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible, onToggleVisibility }) => {
   const [showSettings, setShowSettings] = useState(false);
   const [touchSettings, setTouchSettings] = useState({
-    opacity: 0.7,
-    size: 'medium',
     vibrationEnabled: true,
-    showControls: true,
-    showSettings: false
   });
   
   const touchStateRef = useRef<{[key: string]: boolean}>({});
@@ -109,32 +105,6 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
             <h3 className="text-white font-semibold text-sm mb-3">Touch Controls Settings</h3>
             
             <div className="space-y-3">
-              <div>
-                <label className="text-white text-xs block mb-2">Opacity</label>
-                <input
-                  type="range"
-                  min="0.3"
-                  max="1"
-                  step="0.1"
-                  value={touchSettings.opacity}
-                  onChange={(e) => setTouchSettings(prev => ({...prev, opacity: parseFloat(e.target.value)}))}
-                  className="w-full accent-green-400"
-                />
-              </div>
-              
-              <div>
-                <label className="text-white text-xs block mb-2">Size</label>
-                <select
-                  value={touchSettings.size}
-                  onChange={(e) => setTouchSettings(prev => ({...prev, size: e.target.value}))}
-                  className="w-full bg-gray-800 text-white rounded p-2 text-xs"
-                >
-                  <option value="small">Small</option>
-                  <option value="medium">Medium</option>
-                  <option value="large">Large</option>
-                </select>
-              </div>
-              
               <div className="flex items-center justify-between">
                 <label className="text-white text-xs">Haptic Feedback</label>
                 <button
@@ -150,7 +120,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
       )}
 
       {/* Touch Controls */}
-      <div className="space-y-4" style={{ opacity: touchSettings.opacity }}>
+      <div className="space-y-4">
         {/* Top Row: Shoulder Buttons */}
         <div className="flex justify-between px-4">
           <button
@@ -159,9 +129,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
             onMouseDown={() => handleTouchStart('l')}
             onMouseUp={() => handleTouchEnd('l')}
             onMouseLeave={() => handleTouchEnd('l')}
-            className={`px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation ${
-              touchSettings.size === 'small' ? 'text-xs px-2 py-1' : touchSettings.size === 'large' ? 'text-lg px-6 py-3' : 'text-sm px-4 py-2'
-            }`}
+            className="px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation text-lg px-6 py-3"
           >
             <span className="text-white font-semibold">L</span>
           </button>
@@ -172,9 +140,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
             onMouseDown={() => handleTouchStart('r')}
             onMouseUp={() => handleTouchEnd('r')}
             onMouseLeave={() => handleTouchEnd('r')}
-            className={`px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation ${
-              touchSettings.size === 'small' ? 'text-xs px-2 py-1' : touchSettings.size === 'large' ? 'text-lg px-6 py-3' : 'text-sm px-4 py-2'
-            }`}
+            className="px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation text-lg px-6 py-3"
           >
             <span className="text-white font-semibold">R</span>
           </button>
@@ -183,7 +149,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
         {/* Main Controls Row */}
         <div className="flex justify-between items-center px-4">
           {/* D-Pad */}
-          <div className={`${touchSettings.size === 'small' ? 'scale-75' : touchSettings.size === 'large' ? 'scale-125' : 'scale-100'}`}>
+          <div className="scale-125">
             <div className="relative w-24 h-24">
               {/* D-Pad Center */}
               <div className="absolute inset-0 bg-gray-800/60 backdrop-blur-sm rounded-lg border border-gray-600/40" />
@@ -239,7 +205,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
           </div>
 
           {/* Action Buttons */}
-          <div className={`flex space-x-3 ${touchSettings.size === 'small' ? 'scale-75' : touchSettings.size === 'large' ? 'scale-125' : 'scale-100'}`}>
+          <div className="flex space-x-3 scale-125">
             {/* B Button */}
             <button
               onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('b'); }}
@@ -274,9 +240,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
             onMouseDown={() => handleTouchStart('select')}
             onMouseUp={() => handleTouchEnd('select')}
             onMouseLeave={() => handleTouchEnd('select')}
-            className={`px-3 py-2 bg-purple-500/40 hover:bg-purple-500/50 active:bg-purple-500/60 rounded-full backdrop-blur-sm border border-purple-400/60 touch-manipulation ${
-              touchSettings.size === 'small' ? 'text-xs px-2 py-1' : touchSettings.size === 'large' ? 'text-base px-4 py-3' : 'text-sm px-3 py-2'
-            }`}
+            className="px-3 py-2 bg-purple-500/40 hover:bg-purple-500/50 active:bg-purple-500/60 rounded-full backdrop-blur-sm border border-purple-400/60 touch-manipulation text-base px-4 py-3"
           >
             <span className="text-white font-medium">SELECT</span>
           </button>
@@ -287,9 +251,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
             onMouseDown={() => handleTouchStart('start')}
             onMouseUp={() => handleTouchEnd('start')}
             onMouseLeave={() => handleTouchEnd('start')}
-            className={`px-3 py-2 bg-green-500/40 hover:bg-green-500/50 active:bg-green-500/60 rounded-full backdrop-blur-sm border border-green-400/60 touch-manipulation ${
-              touchSettings.size === 'small' ? 'text-xs px-2 py-1' : touchSettings.size === 'large' ? 'text-base px-4 py-3' : 'text-sm px-3 py-2'
-            }`}
+            className="px-3 py-2 bg-green-500/40 hover:bg-green-500/50 active:bg-green-500/60 rounded-full backdrop-blur-sm border border-green-400/60 touch-manipulation text-base px-4 py-3"
           >
             <span className="text-white font-medium">START</span>
           </button>
