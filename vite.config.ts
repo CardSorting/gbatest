@@ -76,7 +76,7 @@ const copyRomsPlugin = () => ({
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), wasmPlugin(), copyRomsPlugin()],
-  base: '/',
+  base: '/gbatest/',
   publicDir: false, // Disable automatic public directory copying
   resolve: {
     alias: {
@@ -100,7 +100,7 @@ export default defineConfig({
           if (assetInfo.name && (assetInfo.name.endsWith('.gba') || assetInfo.name.endsWith('.gbc'))) {
             return '[name][extname]';
           }
-          return 'assets/[name]-[hash][extname]';
+          return '[name]-[hash][extname]';
         },
         manualChunks: {
           vendor: ['react', 'react-dom'],

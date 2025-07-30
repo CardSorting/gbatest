@@ -2,7 +2,7 @@
   "name": "GBA Game Station",
   "short_name": "GBA Station",
   "description": "Game Boy Advance emulator web app with ROM library",
-  "start_url": "/",
+  "start_url": "/gbatest/",
   "display": "standalone",
   "background_color": "#1f2937",
   "theme_color": "#3b82f6",
