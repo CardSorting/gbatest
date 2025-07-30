@@ -13,13 +13,13 @@ function App() {
   const [romData, setRomData] = useState<ArrayBuffer | null>(null);
   const [romName, setRomName] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState(false);
-  const [emulatorRef, setEmulatorRef] = useState<unknown>(null);
+  const emulatorRef = useRef<any>(null);
   
   // COMPREHENSIVE RENDER DEBUGGING
   const renderCountRef = useRef(0);
   const componentIdRef = useRef(`App-${Math.random().toString(36).substr(2, 9)}`);
   const lastRenderCauseRef = useRef<string>('initial');
-  const prevPropsRef = useRef({ romData, romName, isPlaying, emulatorRef });
+  const prevPropsRef = useRef({ romData, romName, isPlaying });
   
   renderCountRef.current++;
   
@@ -29,7 +29,6 @@ function App() {
     if (prevPropsRef.current.romData !== romData) renderCause = 'romData changed';
     else if (prevPropsRef.current.romName !== romName) renderCause = 'romName changed';  
     else if (prevPropsRef.current.isPlaying !== isPlaying) renderCause = 'isPlaying changed';
-    else if (prevPropsRef.current.emulatorRef !== emulatorRef) renderCause = 'emulatorRef changed';
     else if (renderCountRef.current === 1) renderCause = 'initial render';
     else renderCause = 'unknown trigger';
     
@@ -42,11 +41,11 @@ function App() {
       romDataLength: romData?.byteLength || 0,
       romName,
       isPlaying,
-      hasEmulatorRef: !!emulatorRef
+      hasEmulatorRef: !!emulatorRef.current
     });
     console.groupEnd();
     
-    prevPropsRef.current = { romData, romName, isPlaying, emulatorRef };
+    prevPropsRef.current = { romData, romName, isPlaying };
   }
   
   // Stable callback to prevent emulator re-renders
@@ -54,7 +53,7 @@ function App() {
     if (import.meta.env.DEV) {
       console.log('🎉 App - handleEmulatorReady called');
     }
-    setEmulatorRef(emulator);
+    emulatorRef.current = emulator;
   }, []);
   
   // Stable reference to prevent emulator reinitialization
@@ -83,14 +82,13 @@ function App() {
 
 
   const handleReset = useCallback(() => {
-    if (emulatorRef && typeof emulatorRef === 'object' && emulatorRef !== null) {
-      const emulator = emulatorRef as { reset: () => void };
-      emulator.reset();
+    if (emulatorRef.current && typeof emulatorRef.current.reset === 'function') {
+      emulatorRef.current.reset();
     }
-  }, [emulatorRef]);
+  }, []);
 
   const quickSave = useCallback(async () => {
-    if (!emulatorRef || !romName) return;
+    if (!emulatorRef.current || !romName) return;
     try {
       const quickSaveSlot = 0; // Use slot 0 for quick saves
       
@@ -106,10 +104,9 @@ function App() {
       }
 
       // Create save state using mGBA
-      const emulator = emulatorRef as { emulator?: unknown };
-      if (emulator.emulator) {
+      if (emulatorRef.current) {
         await MGBASaveStateManager.createSaveState(
-          emulator.emulator,
+          emulatorRef.current,
           romName,
           quickSaveSlot,
           screenshot,
@@ -122,7 +119,7 @@ function App() {
     } catch (error) {
       console.error('Quick save failed:', error);
     }
-  }, [emulatorRef, romName]);
+  }, [romName]);
 
   const onInGameSaveRef = useRef(quickSave);
   onInGameSaveRef.current = quickSave;

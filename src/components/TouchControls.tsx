@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useCallback, useRef, useMemo, memo } from 'react';
 import { Settings, Gamepad2 } from './icons';
 
 interface TouchControlsProps {
@@ -7,7 +7,7 @@ interface TouchControlsProps {
   onToggleVisibility: () => void;
 }
 
-const TouchControls: React.FC<TouchControlsProps> = ({ emulator, isVisible, onToggleVisibility }) => {
+const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible, onToggleVisibility }) => {
   const [showSettings, setShowSettings] = useState(false);
   const [touchSettings, setTouchSettings] = useState({
     opacity: 0.7,
@@ -297,6 +297,5 @@ const TouchControls: React.FC<TouchControlsProps> = ({ emulator, isVisible, onTo
       </div>
     </div>
   );
-};
-
-export default React.memo(TouchControls);
+});
+export default TouchControls;
