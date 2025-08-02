@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef, useMemo } from 'react';
 import { Volume2, VolumeX } from './icons';
 import MGBAEmulatorCore, { MGBAEmulatorCoreRef } from './MGBAEmulatorCore';
-import TouchControlsIsolated from './TouchControlsIsolated';
+import TouchControls from './TouchControls';
 
 interface EmulatorWrapperProps {
   romData: ArrayBuffer;
@@ -69,14 +69,10 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
     onEmulatorReady(emulator);
   }, [onEmulatorReady]);
 
-  // Stable callback for sending keys from touch controls
-  const handleSendKey = useCallback((action: 'keyDown' | 'keyUp', keyName: string) => {
-    if (emulatorRef.current) {
-      emulatorRef.current.sendKey(action, keyName);
-    } else if (import.meta.env.DEV) {
-      console.warn('❌ No emulator ref available for sendKey');
-    }
-  }, []);
+  // Memoize emulator instance to prevent unnecessary TouchControls re-renders
+  const emulatorInstance = useMemo(() => {
+    return emulatorRef.current?.emulator || null;
+  }, [emulatorRef.current?.emulator]);
 
   // Stable callback for toggling touch controls
   const handleToggleVisibility = useCallback(() => {
@@ -151,8 +147,8 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
 
       {/* Mobile Touch Controls - Completely Isolated */}
       {isMobile && (
-        <TouchControlsIsolated
-          onSendKey={handleSendKey}
+        <TouchControls
+          emulator={emulatorInstance}
           isVisible={showTouchControls}
           onToggleVisibility={handleToggleVisibility}
         />

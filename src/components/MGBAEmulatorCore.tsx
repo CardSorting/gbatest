@@ -33,7 +33,7 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
   
   const lastRomDataRef = useRef<ArrayBuffer | null>(null);
   const isInitializingRef = useRef(false);
-  const componentIdRef = useRef(`MGBACore-${Math.random().toString(36).substr(2, 9)}`);
+  const componentIdRef = useRef(`MGBACore-${Math.random().toString(36).substring(2, 11)}`);
   const onReadyCallbackRef = useRef(onReady);
   const onInGameSaveCallbackRef = useRef(onInGameSave);
   
@@ -127,7 +127,14 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
   useImperativeHandle(ref, () => ({
     emulator: emulatorRef.current,
     sendKey: (action: 'keyDown' | 'keyUp', keyName: string) => {
-      if (emulatorRef.current) {
+      if (!emulatorRef.current) {
+        if (import.meta.env.DEV) {
+          console.warn('❌ sendKey called but emulator not ready');
+        }
+        return;
+      }
+
+      try {
         if (import.meta.env.DEV) {
           console.log(`🎮 MGBACore sendKey: ${action} ${keyName}`);
         }
@@ -137,8 +144,8 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         } else {
           emulatorRef.current.buttonUnpress(keyName);
         }
-      } else if (import.meta.env.DEV) {
-        console.warn('❌ sendKey called but emulator not ready');
+      } catch (error) {
+        console.error(`🎮 MGBACore - Error in sendKey ${action} ${keyName}:`, error);
       }
     },
     createSaveState,
@@ -328,41 +335,95 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
       if (!emulatorRef.current) return;
 
       const keyMap: { [key: string]: string } = {
-        'ArrowUp': 'Up',
-        'ArrowDown': 'Down',
-        'ArrowLeft': 'Left',
-        'ArrowRight': 'Right',
+        'ArrowUp': 'UP',
+        'ArrowDown': 'DOWN',
+        'ArrowLeft': 'LEFT',
+        'ArrowRight': 'RIGHT',
         'KeyZ': 'A',
         'KeyX': 'B',
         'KeyQ': 'L',      // Q for Left shoulder
         'KeyW': 'R',      // W for Right shoulder  
-        'Enter': 'Start',
-        'ShiftLeft': 'Select',
-        'ShiftRight': 'Select'
+        'Enter': 'START',
+        'ShiftLeft': 'SELECT',
+        'ShiftRight': 'SELECT'
       };
+
+      // Track pressed keys to prevent stuck keys
+      const pressedKeys = new Set<string>();
 
       const handleKeyDown = (e: KeyboardEvent) => {
         const keyName = keyMap[e.code];
-        if (keyName !== undefined) {
+        if (keyName !== undefined && emulatorRef.current && !pressedKeys.has(keyName)) {
           e.preventDefault();
-          emulatorRef.current?.buttonPress(keyName);
+          try {
+            pressedKeys.add(keyName);
+            emulatorRef.current.buttonPress(keyName);
+            if (import.meta.env.DEV) {
+              console.log(`⌨️ MGBACore keyboard - Key down: ${keyName}`);
+            }
+          } catch (error) {
+            console.error(`⌨️ MGBACore - Error in keyboard keyDown ${keyName}:`, error);
+            pressedKeys.delete(keyName); // Remove from set on error
+          }
         }
       };
 
       const handleKeyUp = (e: KeyboardEvent) => {
         const keyName = keyMap[e.code];
-        if (keyName !== undefined) {
+        if (keyName !== undefined && emulatorRef.current && pressedKeys.has(keyName)) {
           e.preventDefault();
-          emulatorRef.current?.buttonUnpress(keyName);
+          try {
+            pressedKeys.delete(keyName);
+            emulatorRef.current.buttonUnpress(keyName);
+            if (import.meta.env.DEV) {
+              console.log(`⌨️ MGBACore keyboard - Key up: ${keyName}`);
+            }
+          } catch (error) {
+            console.error(`⌨️ MGBACore - Error in keyboard keyUp ${keyName}:`, error);
+          }
+        }
+      };
+
+      // Handle window blur to release all keys (prevents stuck keys when alt-tabbing)
+      const handleWindowBlur = () => {
+        if (emulatorRef.current && pressedKeys.size > 0) {
+          if (import.meta.env.DEV) {
+            console.log(`⌨️ MGBACore - Releasing ${pressedKeys.size} keys due to window blur`);
+          }
+          pressedKeys.forEach(keyName => {
+            try {
+              emulatorRef.current.buttonUnpress(keyName);
+            } catch (error) {
+              console.error(`⌨️ MGBACore - Error releasing key ${keyName} on blur:`, error);
+            }
+          });
+          pressedKeys.clear();
         }
       };
 
       window.addEventListener('keydown', handleKeyDown);
       window.addEventListener('keyup', handleKeyUp);
+      window.addEventListener('blur', handleWindowBlur);
 
       return () => {
+        // Release all pressed keys on cleanup
+        if (emulatorRef.current && pressedKeys.size > 0) {
+          if (import.meta.env.DEV) {
+            console.log(`⌨️ MGBACore - Cleanup releasing ${pressedKeys.size} keys`);
+          }
+          pressedKeys.forEach(keyName => {
+            try {
+              emulatorRef.current.buttonUnpress(keyName);
+            } catch (error) {
+              console.error(`⌨️ MGBACore - Error releasing key ${keyName} on cleanup:`, error);
+            }
+          });
+          pressedKeys.clear();
+        }
+        
         window.removeEventListener('keydown', handleKeyDown);
         window.removeEventListener('keyup', handleKeyUp);
+        window.removeEventListener('blur', handleWindowBlur);
       };
     };
 
