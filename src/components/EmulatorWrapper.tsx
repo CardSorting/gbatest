@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { Volume2, VolumeX } from './icons';
 import MGBAEmulatorCore, { MGBAEmulatorCoreRef } from './MGBAEmulatorCore';
 import TouchControls from './TouchControls';
@@ -15,6 +15,7 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
   const emulatorRef = useRef<MGBAEmulatorCoreRef>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [showTouchControls, setShowTouchControls] = useState(true);
+  const [emulatorInstance, setEmulatorInstance] = useState<any | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   
   // COMPREHENSIVE RENDER DEBUGGING  
@@ -66,13 +67,9 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
     if (import.meta.env.DEV) {
       console.log('🎉 EmulatorWrapper - handleEmulatorReady called');
     }
+    setEmulatorInstance(emulator);
     onEmulatorReady(emulator);
   }, [onEmulatorReady]);
-
-  // Memoize emulator instance to prevent unnecessary TouchControls re-renders
-  const emulatorInstance = useMemo(() => {
-    return emulatorRef.current?.emulator || null;
-  }, [emulatorRef.current?.emulator]);
 
   // Stable callback for toggling touch controls
   const handleToggleVisibility = useCallback(() => {
@@ -84,17 +81,17 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
   }, [onInGameSave]);
 
   const toggleMute = useCallback(async () => {
-    if (emulatorRef.current?.emulator) {
+    if (emulatorInstance) {
       try {
         if (isMuted) {
           if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
             await audioContextRef.current.resume();
           }
-          emulatorRef.current.emulator.enableAudio();
-          emulatorRef.current.emulator.changeVolume(1.0);
+          emulatorInstance.enableAudio();
+          emulatorInstance.changeVolume(1.0);
         } else {
-          emulatorRef.current.emulator.disableAudio();
-          emulatorRef.current.emulator.changeVolume(0.0);
+          emulatorInstance.disableAudio();
+          emulatorInstance.changeVolume(0.0);
         }
         setIsMuted(!isMuted);
       } catch (error) {
@@ -103,7 +100,7 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
     } else if (import.meta.env.DEV) {
       console.warn('❌ No emulator available for toggleMute');
     }
-  }, [isMuted]);
+  }, [isMuted, emulatorInstance]);
 
   return (
     <div className="relative">
