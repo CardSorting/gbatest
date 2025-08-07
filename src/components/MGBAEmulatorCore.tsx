@@ -41,43 +41,6 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
   onReadyCallbackRef.current = onReady;
   onInGameSaveCallbackRef.current = onInGameSave;
 
-  // COMPREHENSIVE RENDER DEBUGGING
-  const renderCountRef = useRef(0);
-  const prevPropsRef = useRef({ romData, romName, isPlaying, onReady, onInGameSave });
-  const prevStateRef = useRef({ isLoading, error });
-  
-  renderCountRef.current++;
-  
-  if (import.meta.env.DEV) {
-    // Track what caused this render
-    let renderCauses = [];
-    if (prevPropsRef.current.romData !== romData) renderCauses.push('romData ref changed');
-    if (prevPropsRef.current.romName !== romName) renderCauses.push('romName changed');
-    if (prevPropsRef.current.isPlaying !== isPlaying) renderCauses.push(`isPlaying: ${prevPropsRef.current.isPlaying} → ${isPlaying}`);
-    if (prevPropsRef.current.onReady !== onReady) renderCauses.push('onReady ref changed');
-    if (prevPropsRef.current.onInGameSave !== onInGameSave) renderCauses.push('onInGameSave ref changed');
-    if (prevStateRef.current.isLoading !== isLoading) renderCauses.push(`isLoading: ${prevStateRef.current.isLoading} → ${isLoading}`);
-    if (prevStateRef.current.error !== error) renderCauses.push('error changed');
-    
-    const renderCause = renderCauses.length > 0 ? renderCauses.join(', ') : 
-                       renderCountRef.current === 1 ? 'initial render' : 'unknown trigger';
-    
-    console.group(`🎮 ${componentIdRef.current} - RENDER #${renderCountRef.current}`);
-    console.log(`📍 Render Cause: ${renderCause}`);
-    console.log(`📊 Props:`, { 
-      romDataLength: romData?.byteLength || 0,
-      romName,
-      isPlaying,
-      hasOnReady: !!onReady,
-      hasOnInGameSave: !!onInGameSave
-    });
-    console.log(`📊 State:`, { isLoading, error: !!error });
-    console.groupEnd();
-    
-    prevPropsRef.current = { romData, romName, isPlaying, onReady, onInGameSave };
-    prevStateRef.current = { isLoading, error };
-  }
-
   // Create save state with screenshot
   const createSaveState = useCallback(async (slot: number, name?: string) => {
     if (!mgbaInstanceRef.current || !emulatorRef.current) {
@@ -157,8 +120,6 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
     let keyboardCleanup: (() => void) | undefined;
     
     const initializeEmulator = async () => {
-      console.log(`🚀 ${componentIdRef.current} - Starting mGBA initialization`);
-      
       try {
         setIsLoading(true);
         setError(null);
@@ -171,7 +132,6 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
           emulatorRef.current && mgbaInstanceRef.current;
         
         if (isSameRom || isInitializingRef.current) {
-          console.log('⏭️ Skipping initialization - same ROM or already initializing');
           setIsLoading(false);
           if (onReadyCallbackRef.current && emulatorRef.current) {
             onReadyCallbackRef.current(emulatorRef.current);
@@ -193,7 +153,6 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         isInitializingRef.current = true;
 
         // Import mGBA WASM module
-        console.log('📦 Loading mGBA WASM module...');
         const mGBAModule = await import('@thenick775/mgba-wasm');
         
         // Initialize mGBA with canvas
@@ -203,11 +162,9 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         const Module = {
           canvas: canvas,
           noInitialRun: false, // Allow Emscripten to run main loop
-          print: (text: string) => console.log('mGBA:', text),
+          print: (text: string) => {}, // Disable print logging
           printErr: (text: string) => console.error('mGBA:', text),
-          onRuntimeInitialized: () => {
-            console.log('✅ mGBA runtime initialized');
-          },
+          onRuntimeInitialized: () => {},
           locateFile: (path: string, scriptDirectory: string) => {
             // Ensure WASM files are loaded from the correct path
             return scriptDirectory + path;
@@ -221,12 +178,10 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         };
 
         // Create mGBA instance
-        console.log('🔧 Creating mGBA instance...');
         const mgbaInstance = await mGBAModule.default(Module);
         mgbaInstanceRef.current = mgbaInstance;
 
         // The mgbaInstance IS the emulator - no wrapper needed
-        console.log('🎮 Using mGBA instance as emulator...');
         emulatorRef.current = mgbaInstance;
         
         // Set proper emulation speed after initialization
@@ -239,9 +194,7 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         }
 
         // Initialize mGBA file system
-        console.log('📁 Initializing mGBA file system...');
         await mgbaInstance.FSInit();
-        console.log('✅ File system initialized');
 
         // Initialize save state manager first
         await MGBASaveStateManager.initializeDB();
@@ -249,36 +202,28 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // Restore all save state files to mGBA's file system
         // This is critical for persistence across reinitializations
         await MGBASaveStateManager.restoreAllSaveStatesToMGBA(mgbaInstance, romName);
-        console.log('💾 Restored save state files to mGBA file system');
 
         // Upload ROM to mGBA
-        console.log('📂 Loading ROM into mGBA...');
         const romFileName = romName.endsWith('.gba') ? romName : `${romName}.gba`;
         const romFile = new File([romData], romFileName, { type: 'application/octet-stream' });
         
         await new Promise<void>((resolve, reject) => {
           try {
             mgbaInstance.uploadRom(romFile, () => {
-              console.log('✅ ROM uploaded successfully');
-              
               // Add a small delay to ensure main loop is ready
               setTimeout(() => {
                 try {
                   // Load the game with the correct full path
-                  console.log('▶️ Starting game...');
                   const gamePath = mgbaInstance.filePaths().gamePath;
                   const fullRomPath = `${gamePath}/${romFile.name}`;
-                  console.log(`🎯 Attempting to load ROM at path: ${fullRomPath}`);
                   
                   const success = mgbaInstance.loadGame(fullRomPath);
-                  console.log(`🎲 loadGame result: ${success}`);
                   
                   if (!success) {
                     reject(new Error(`Failed to start the game. loadGame returned: ${success}`));
                     return;
                   }
                   
-                  console.log('✅ Game loaded successfully');
                   resolve();
                 } catch (error) {
                   console.error('❌ Error in loadGame:', error);
@@ -301,9 +246,6 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // Try to auto-restore the most recent save state
         try {
           const restored = await MGBASaveStateManager.autoRestoreMostRecent(mgbaInstance, romName);
-          if (restored) {
-            console.log('🔄 Auto-restored most recent save state');
-          }
         } catch (error) {
           console.warn('Failed to auto-restore save state:', error);
         }
@@ -317,11 +259,8 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         
         // Notify parent that emulator is ready
         if (onReadyCallbackRef.current) {
-          console.log('🎉 Calling onReady callback');
           onReadyCallbackRef.current(mgbaInstance);
         }
-        
-        console.log('✅ mGBA emulator initialization complete');
         
       } catch (err) {
         console.error('❌ Failed to initialize mGBA emulator:', err);
@@ -513,7 +452,6 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
             aspectRatio: '3/2'
           }}
         />
-        
       </div>
     </div>
   );
@@ -522,30 +460,17 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
 MGBAEmulatorCore.displayName = 'MGBAEmulatorCore';
 
 export default React.memo(MGBAEmulatorCore, (prevProps, nextProps) => {
-  if (import.meta.env.DEV) {
-    console.log('🔍 MGBAEmulatorCore React.memo comparison');
-  }
-  
   // Check if romData reference changed
   if (prevProps.romData !== nextProps.romData) {
-    if (import.meta.env.DEV) {
-      console.log('❌ romData reference changed - will re-render');
-    }
     return false;
   }
   
   // Check if isPlaying changed
   if (prevProps.isPlaying !== nextProps.isPlaying) {
-    if (import.meta.env.DEV) {
-      console.log('❌ isPlaying changed - will re-render');
-    }
     return false;
   }
   
   // Don't check onReady and onInGameSave callbacks since we use refs now
   
-  if (import.meta.env.DEV) {
-    console.log('✅ Props are identical - skipping re-render');
-  }
   return true;
 });
