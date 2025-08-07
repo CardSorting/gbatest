@@ -146,7 +146,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-4" style={{ touchAction: 'none' }}>
       {/* Settings and Toggle Controls */}
       <div className="flex justify-end space-x-2 mb-4">
         <button
@@ -191,23 +191,25 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
         {/* Top Row: Shoulder Buttons */}
         <div className="flex justify-between px-4">
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('l'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('l'); }}
+            onTouchStart={(e) => { handleTouchStart('l'); }}
+            onTouchEnd={(e) => { handleTouchEnd('l'); }}
             onMouseDown={() => handleTouchStart('l')}
             onMouseUp={() => handleTouchEnd('l')}
             onMouseLeave={() => handleTouchEnd('l')}
             className="px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation text-lg px-6 py-3"
+            style={{ touchAction: 'manipulation' }}
           >
             <span className="text-white font-semibold">L</span>
           </button>
           
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('r'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('r'); }}
+            onTouchStart={(e) => { handleTouchStart('r'); }}
+            onTouchEnd={(e) => { handleTouchEnd('r'); }}
             onMouseDown={() => handleTouchStart('r')}
             onMouseUp={() => handleTouchEnd('r')}
             onMouseLeave={() => handleTouchEnd('r')}
             className="px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation text-lg px-6 py-3"
+            style={{ touchAction: 'manipulation' }}
           >
             <span className="text-white font-semibold">R</span>
           </button>
@@ -223,48 +225,52 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
               
               {/* Up */}
               <button
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('up'); }}
-                onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('up'); }}
+                onTouchStart={(e) => { handleTouchStart('up'); }}
+                onTouchEnd={(e) => { handleTouchEnd('up'); }}
                 onMouseDown={() => handleTouchStart('up')}
                 onMouseUp={() => handleTouchEnd('up')}
                 onMouseLeave={() => handleTouchEnd('up')}
                 className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-8 bg-white/20 hover:bg-white/30 active:bg-white/40 rounded-t-lg flex items-center justify-center touch-manipulation"
+                style={{ touchAction: 'manipulation' }}
               >
                 <div className="w-0 h-0 border-l-[4px] border-r-[4px] border-b-[6px] border-l-transparent border-r-transparent border-b-white/90" />
               </button>
               
               {/* Down */}
               <button
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('down'); }}
-                onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('down'); }}
+                onTouchStart={(e) => { handleTouchStart('down'); }}
+                onTouchEnd={(e) => { handleTouchEnd('down'); }}
                 onMouseDown={() => handleTouchStart('down')}
                 onMouseUp={() => handleTouchEnd('down')}
                 onMouseLeave={() => handleTouchEnd('down')}
                 className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-8 bg-white/20 hover:bg-white/30 active:bg-white/40 rounded-b-lg flex items-center justify-center touch-manipulation"
+                style={{ touchAction: 'manipulation' }}
               >
                 <div className="w-0 h-0 border-l-[4px] border-r-[4px] border-t-[6px] border-l-transparent border-r-transparent border-t-white/90" />
               </button>
               
               {/* Left */}
               <button
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('left'); }}
-                onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('left'); }}
+                onTouchStart={(e) => { handleTouchStart('left'); }}
+                onTouchEnd={(e) => { handleTouchEnd('left'); }}
                 onMouseDown={() => handleTouchStart('left')}
                 onMouseUp={() => handleTouchEnd('left')}
                 onMouseLeave={() => handleTouchEnd('left')}
                 className="absolute left-0 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/20 hover:bg-white/30 active:bg-white/40 rounded-l-lg flex items-center justify-center touch-manipulation"
+                style={{ touchAction: 'manipulation' }}
               >
                 <div className="w-0 h-0 border-t-[4px] border-b-[4px] border-r-[6px] border-t-transparent border-b-transparent border-r-white/90" />
               </button>
               
               {/* Right */}
               <button
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('right'); }}
-                onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('right'); }}
+                onTouchStart={(e) => { handleTouchStart('right'); }}
+                onTouchEnd={(e) => { handleTouchEnd('right'); }}
                 onMouseDown={() => handleTouchStart('right')}
                 onMouseUp={() => handleTouchEnd('right')}
                 onMouseLeave={() => handleTouchEnd('right')}
                 className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/20 hover:bg-white/30 active:bg-white/40 rounded-r-lg flex items-center justify-center touch-manipulation"
+                style={{ touchAction: 'manipulation' }}
               >
                 <div className="w-0 h-0 border-t-[4px] border-b-[4px] border-l-[6px] border-t-transparent border-b-transparent border-l-white/90" />
               </button>
@@ -275,24 +281,26 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
           <div className="flex space-x-3 scale-125">
             {/* B Button */}
             <button
-              onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('b'); }}
-              onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('b'); }}
+              onTouchStart={(e) => { handleTouchStart('b'); }}
+              onTouchEnd={(e) => { handleTouchEnd('b'); }}
               onMouseDown={() => handleTouchStart('b')}
               onMouseUp={() => handleTouchEnd('b')}
               onMouseLeave={() => handleTouchEnd('b')}
               className="w-14 h-14 bg-red-500/40 hover:bg-red-500/50 active:bg-red-500/60 rounded-full backdrop-blur-sm border border-red-400/60 flex items-center justify-center touch-manipulation"
+              style={{ touchAction: 'manipulation' }}
             >
               <span className="text-white font-bold text-base">B</span>
             </button>
             
             {/* A Button */}
             <button
-              onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('a'); }}
-              onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('a'); }}
+              onTouchStart={(e) => { handleTouchStart('a'); }}
+              onTouchEnd={(e) => { handleTouchEnd('a'); }}
               onMouseDown={() => handleTouchStart('a')}
               onMouseUp={() => handleTouchEnd('a')}
               onMouseLeave={() => handleTouchEnd('a')}
               className="w-14 h-14 bg-blue-500/40 hover:bg-blue-500/50 active:bg-blue-500/60 rounded-full backdrop-blur-sm border border-blue-400/60 flex items-center justify-center touch-manipulation"
+              style={{ touchAction: 'manipulation' }}
             >
               <span className="text-white font-bold text-base">A</span>
             </button>
@@ -302,23 +310,25 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
         {/* Bottom Row: Start/Select */}
         <div className="flex justify-center space-x-4">
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('select'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('select'); }}
+            onTouchStart={(e) => { handleTouchStart('select'); }}
+            onTouchEnd={(e) => { handleTouchEnd('select'); }}
             onMouseDown={() => handleTouchStart('select')}
             onMouseUp={() => handleTouchEnd('select')}
             onMouseLeave={() => handleTouchEnd('select')}
             className="px-3 py-2 bg-purple-500/40 hover:bg-purple-500/50 active:bg-purple-500/60 rounded-full backdrop-blur-sm border border-purple-400/60 touch-manipulation text-base px-4 py-3"
+            style={{ touchAction: 'manipulation' }}
           >
             <span className="text-white font-medium">SELECT</span>
           </button>
           
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('start'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('start'); }}
+            onTouchStart={(e) => { handleTouchStart('start'); }}
+            onTouchEnd={(e) => { handleTouchEnd('start'); }}
             onMouseDown={() => handleTouchStart('start')}
             onMouseUp={() => handleTouchEnd('start')}
             onMouseLeave={() => handleTouchEnd('start')}
             className="px-3 py-2 bg-green-500/40 hover:bg-green-500/50 active:bg-green-500/60 rounded-full backdrop-blur-sm border border-green-400/60 touch-manipulation text-base px-4 py-3"
+            style={{ touchAction: 'manipulation' }}
           >
             <span className="text-white font-medium">START</span>
           </button>
