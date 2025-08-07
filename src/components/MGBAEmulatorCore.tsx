@@ -159,18 +159,21 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // Initialize mGBA with canvas
         const canvas = canvasRef.current;
         
-        // Configure mGBA module with minimal timing interference
+        // Configure mGBA module with proper scheduler setup
         const Module = {
           canvas: canvas,
-          noInitialRun: true, // Prevent Emscripten main loop conflicts
+          noInitialRun: false, // Keep scheduler available but don't force sync
           print: (text: string) => {}, // Disable print logging
           printErr: (text: string) => console.error('mGBA:', text),
           onRuntimeInitialized: () => {},
           locateFile: (path: string, scriptDirectory: string) => {
             // Ensure WASM files are loaded from the correct path
             return scriptDirectory + path;
-          }
-          // Remove conflicting timing settings - let mGBA handle internally
+          },
+          // Minimal timing settings - avoid conflicts but keep scheduler working
+          videoSync: false,          // Disable forced frame sync
+          audioSync: false,          // Disable forced audio sync  
+          frameSkip: 0              // No frame skipping
         };
 
         // Create mGBA instance
