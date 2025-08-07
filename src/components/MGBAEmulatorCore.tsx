@@ -183,12 +183,23 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // The mgbaInstance IS the emulator - no wrapper needed
         emulatorRef.current = mgbaInstance;
         
-        // Minimal initialization - let mGBA handle timing
+        // Configure mGBA timing properly using its native methods
         try {
           (mgbaInstance as any).enableAudio();
-          (mgbaInstance as any).changeVolume(0.8);
+          (mgbaInstance as any).setVolume(0.8);
+          
+          // Reset any fast forward that might be causing doubling
+          if (typeof (mgbaInstance as any).setFastForwardMultiplier === 'function') {
+            (mgbaInstance as any).setFastForwardMultiplier(1.0);
+          }
+          
+          // Set main loop timing to normal GBA timing (mode 0 = frame sync)
+          if (typeof (mgbaInstance as any).setMainLoopTiming === 'function') {
+            (mgbaInstance as any).setMainLoopTiming(0, 16.67); // ~60 FPS (1000ms/60fps)
+          }
+          
         } catch (error) {
-          console.warn('Could not set audio settings:', error);
+          console.warn('Could not set mGBA settings:', error);
         }
 
         // Initialize mGBA file system
