@@ -15,7 +15,6 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
   const emulatorRef = useRef<MGBAEmulatorCoreRef>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [showTouchControls, setShowTouchControls] = useState(true);
-  const [emulatorInstance, setEmulatorInstance] = useState<any | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   
   // COMPREHENSIVE RENDER DEBUGGING  
@@ -67,7 +66,6 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
     if (import.meta.env.DEV) {
       console.log('🎉 EmulatorWrapper - handleEmulatorReady called');
     }
-    setEmulatorInstance(emulator);
     onEmulatorReady(emulator);
   }, [onEmulatorReady]);
 
@@ -81,17 +79,17 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
   }, [onInGameSave]);
 
   const toggleMute = useCallback(async () => {
-    if (emulatorInstance) {
+    if (emulatorRef.current?.emulator) {
       try {
         if (isMuted) {
           if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
             await audioContextRef.current.resume();
           }
-          emulatorInstance.enableAudio();
-          emulatorInstance.changeVolume(1.0);
+          emulatorRef.current.emulator.enableAudio();
+          emulatorRef.current.emulator.changeVolume(1.0);
         } else {
-          emulatorInstance.disableAudio();
-          emulatorInstance.changeVolume(0.0);
+          emulatorRef.current.emulator.disableAudio();
+          emulatorRef.current.emulator.changeVolume(0.0);
         }
         setIsMuted(!isMuted);
       } catch (error) {
@@ -100,7 +98,7 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
     } else if (import.meta.env.DEV) {
       console.warn('❌ No emulator available for toggleMute');
     }
-  }, [isMuted, emulatorInstance]);
+  }, [isMuted]);
 
   return (
     <div className="relative">
@@ -145,7 +143,7 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
       {/* Mobile Touch Controls - Completely Isolated */}
       {isMobile && (
         <TouchControls
-          emulator={emulatorInstance}
+          emulatorRef={emulatorRef}
           isVisible={showTouchControls}
           onToggleVisibility={handleToggleVisibility}
         />
