@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef, useCallback } from 'react';
 import { MGBASaveStateManager, MGBASaveState } from '../utils/mgbaSaveStates';
+import { useTimingMonitor } from '../utils/testTimingStability';
 import mGBA from '@thenick775/mgba-wasm';
 
 interface MGBAEmulatorCoreProps {
@@ -143,8 +144,8 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         if (emulatorRef.current && mgbaInstanceRef.current) {
           try {
             emulatorRef.current.pause();
-            // Allow some time for cleanup before reinitializing
-            await new Promise(resolve => setTimeout(resolve, 100));
+            // Allow more time for cleanup before reinitializing to prevent timing conflicts
+            await new Promise(resolve => setTimeout(resolve, 200));
           } catch (error) {
             console.warn('Error during emulator cleanup:', error);
           }
@@ -158,7 +159,7 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // Initialize mGBA with canvas
         const canvas = canvasRef.current;
         
-        // Configure mGBA module with initial settings
+        // Configure mGBA module with stable timing settings
         const Module = {
           canvas: canvas,
           noInitialRun: false, // Allow Emscripten to run main loop
@@ -169,12 +170,11 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
             // Ensure WASM files are loaded from the correct path
             return scriptDirectory + path;
           },
-          // Stable timing settings to prevent acceleration on re-renders
-          videoSync: false,          // Disable frame limiting to prevent timing conflicts
-          audioSync: false,          // Disable audio sync initially
-          frameSkip: 0,
-          // Don't set custom FPS target - let mGBA use its defaults
-          timestepSync: false        // Disable custom timestep to prevent timing conflicts
+          // FIXED: More stable timing settings to prevent acceleration conflicts
+          videoSync: true,           // Enable frame limiting for stable timing
+          audioSync: true,           // Enable audio sync for stable timing
+          frameSkip: 0,              // No frame skipping
+          timestepSync: true         // Enable timestep sync for stable timing
         };
 
         // Create mGBA instance
@@ -184,11 +184,13 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // The mgbaInstance IS the emulator - no wrapper needed
         emulatorRef.current = mgbaInstance;
         
-        // Set proper emulation speed after initialization
+        // Set proper emulation speed after initialization with stable settings
         try {
-          // Reset to default timing settings using type assertion
+          // Use stable GBA frame rate without custom timing that could cause conflicts
           (mgbaInstance as any).setFPSTarget(59.7275); // GBA native frame rate
           (mgbaInstance as any).enableAudio();
+          // FIXED: Set volume to a stable level to prevent timing issues
+          (mgbaInstance as any).changeVolume(0.8);
         } catch (error) {
           console.warn('Could not set timing settings:', error);
         }
@@ -210,7 +212,7 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         await new Promise<void>((resolve, reject) => {
           try {
             mgbaInstance.uploadRom(romFile, () => {
-              // Add a small delay to ensure main loop is ready
+              // FIXED: Increased delay to ensure main loop is fully ready
               setTimeout(() => {
                 try {
                   // Load the game with the correct full path
@@ -229,7 +231,7 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
                   console.error('❌ Error in loadGame:', error);
                   reject(error);
                 }
-              }, 100); // Small delay to ensure main loop scheduler is ready
+              }, 150); // Increased delay to ensure main loop scheduler is fully ready
             });
           } catch (error) {
             console.error('❌ Error uploading ROM:', error);
@@ -391,12 +393,44 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
   useEffect(() => {
     if (!emulatorRef.current) return;
 
-    if (isPlaying) {
-      emulatorRef.current.resume();
-    } else {
-      emulatorRef.current.pause();
+    try {
+      if (isPlaying) {
+        emulatorRef.current.resume();
+      } else {
+        emulatorRef.current.pause();
+      }
+    } catch (error) {
+      console.warn('Error changing play/pause state:', error);
     }
   }, [isPlaying]);
+
+  // FIXED: Add stability check to prevent timing conflicts
+  useEffect(() => {
+    // Ensure emulator timing remains stable after initialization
+    if (emulatorRef.current && !isLoading) {
+      try {
+        // Re-apply stable timing settings periodically to prevent drift
+        const stabilizeTiming = () => {
+          if (emulatorRef.current) {
+            try {
+              (emulatorRef.current as any).setFPSTarget(59.7275);
+            } catch (error) {
+              // Ignore timing errors to prevent crashes
+            }
+          }
+        };
+        
+        // Stabilize timing every 5 seconds to prevent drift
+        const timingInterval = setInterval(stabilizeTiming, 5000);
+        
+        return () => {
+          clearInterval(timingInterval);
+        };
+      } catch (error) {
+        console.warn('Error setting up timing stabilization:', error);
+      }
+    }
+  }, [isLoading]);
 
   // Monitor for auto-saves (placeholder - mGBA handles this internally)
   useEffect(() => {
@@ -412,6 +446,9 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
 
     return () => clearInterval(autoSaveInterval);
   }, [isPlaying]); // Remove onInGameSave from dependencies
+
+  // FIXED: Add timing monitor for debugging
+  useTimingMonitor(emulatorRef.current, isPlaying);
 
   if (error) {
     return (
