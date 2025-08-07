@@ -64,7 +64,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
       const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
       if (keyName !== undefined) {
         try {
-          emulator.keyDown(keyName);
+          emulator.buttonPress(keyName);
           if (import.meta.env.DEV) {
             console.log(`🎮 TouchControls - Key down: ${keyName}`);
           }
@@ -90,7 +90,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
       const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
       if (keyName !== undefined) {
         try {
-          emulator.keyUp(keyName);
+          emulator.buttonUnpress(keyName);
           if (import.meta.env.DEV) {
             console.log(`🎮 TouchControls - Key up: ${keyName}`);
           }
@@ -109,7 +109,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
         if (touchStateRef.current[key] && emulator) {
           const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
           if (keyName !== undefined) {
-            emulator.keyUp(keyName);
+            emulator.buttonUnpress(keyName);
             if (import.meta.env.DEV) {
               console.log(`🎮 TouchControls - Released stuck key: ${keyName}`);
             }
@@ -130,7 +130,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulator, isVisible,
           if (touchStateRef.current[key]) {
             const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
             if (keyName !== undefined) {
-              emulator.keyUp(keyName);
+              emulator.buttonUnpress(keyName);
               if (import.meta.env.DEV) {
                 console.log(`🎮 TouchControls - Cleanup released key: ${keyName}`);
               }
