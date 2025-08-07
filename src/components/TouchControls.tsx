@@ -53,17 +53,15 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
       const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
       if (keyName !== undefined) {
         try {
-          // FIXED: Add small delay to prevent timing conflicts
-          setTimeout(() => {
-            if (emulatorRef.current && touchStateRef.current[key]) {
-              emulatorRef.current.sendKey('keyDown', keyName);
-              
-              // Haptic feedback
-              if (vibrationEnabledRef.current && navigator.vibrate) {
-                navigator.vibrate(25);
-              }
+          // Send key immediately without delay to prevent timing issues
+          if (emulatorRef.current && touchStateRef.current[key]) {
+            emulatorRef.current.sendKey('keyDown', keyName);
+            
+            // Haptic feedback
+            if (vibrationEnabledRef.current && navigator.vibrate) {
+              navigator.vibrate(25);
             }
-          }, 10); // Small delay to prevent timing conflicts
+          }
         } catch (error) {
           console.error(`🎮 TouchControls - Error sending keyDown ${keyName}:`, error);
           // Reset touch state on error
@@ -81,12 +79,10 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
       const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
       if (keyName !== undefined) {
         try {
-          // FIXED: Add small delay to prevent timing conflicts
-          setTimeout(() => {
-            if (emulatorRef.current) {
-              emulatorRef.current.sendKey('keyUp', keyName);
-            }
-          }, 10); // Small delay to prevent timing conflicts
+          // Send key immediately without delay to prevent timing issues
+          if (emulatorRef.current) {
+            emulatorRef.current.sendKey('keyUp', keyName);
+          }
         } catch (error) {
           console.error(`🎮 TouchControls - Error sending keyUp ${keyName}:`, error);
         }

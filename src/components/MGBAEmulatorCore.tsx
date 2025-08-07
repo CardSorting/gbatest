@@ -159,22 +159,18 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // Initialize mGBA with canvas
         const canvas = canvasRef.current;
         
-        // Configure mGBA module with stable timing settings
+        // Configure mGBA module with minimal timing interference
         const Module = {
           canvas: canvas,
-          noInitialRun: false, // Allow Emscripten to run main loop
+          noInitialRun: true, // Prevent Emscripten main loop conflicts
           print: (text: string) => {}, // Disable print logging
           printErr: (text: string) => console.error('mGBA:', text),
           onRuntimeInitialized: () => {},
           locateFile: (path: string, scriptDirectory: string) => {
             // Ensure WASM files are loaded from the correct path
             return scriptDirectory + path;
-          },
-          // FIXED: More stable timing settings to prevent acceleration conflicts
-          videoSync: true,           // Enable frame limiting for stable timing
-          audioSync: true,           // Enable audio sync for stable timing
-          frameSkip: 0,              // No frame skipping
-          timestepSync: true         // Enable timestep sync for stable timing
+          }
+          // Remove conflicting timing settings - let mGBA handle internally
         };
 
         // Create mGBA instance
@@ -184,15 +180,12 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         // The mgbaInstance IS the emulator - no wrapper needed
         emulatorRef.current = mgbaInstance;
         
-        // Set proper emulation speed after initialization with stable settings
+        // Minimal initialization - let mGBA handle timing
         try {
-          // Use stable GBA frame rate without custom timing that could cause conflicts
-          (mgbaInstance as any).setFPSTarget(59.7275); // GBA native frame rate
           (mgbaInstance as any).enableAudio();
-          // FIXED: Set volume to a stable level to prevent timing issues
           (mgbaInstance as any).changeVolume(0.8);
         } catch (error) {
-          console.warn('Could not set timing settings:', error);
+          console.warn('Could not set audio settings:', error);
         }
 
         // Initialize mGBA file system
@@ -247,7 +240,7 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
 
         // Try to auto-restore the most recent save state
         try {
-          const restored = await MGBASaveStateManager.autoRestoreMostRecent(mgbaInstance, romName);
+          await MGBASaveStateManager.autoRestoreMostRecent(mgbaInstance, romName);
         } catch (error) {
           console.warn('Failed to auto-restore save state:', error);
         }
@@ -404,33 +397,7 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
     }
   }, [isPlaying]);
 
-  // FIXED: Add stability check to prevent timing conflicts
-  useEffect(() => {
-    // Ensure emulator timing remains stable after initialization
-    if (emulatorRef.current && !isLoading) {
-      try {
-        // Re-apply stable timing settings periodically to prevent drift
-        const stabilizeTiming = () => {
-          if (emulatorRef.current) {
-            try {
-              (emulatorRef.current as any).setFPSTarget(59.7275);
-            } catch (error) {
-              // Ignore timing errors to prevent crashes
-            }
-          }
-        };
-        
-        // Stabilize timing every 5 seconds to prevent drift
-        const timingInterval = setInterval(stabilizeTiming, 5000);
-        
-        return () => {
-          clearInterval(timingInterval);
-        };
-      } catch (error) {
-        console.warn('Error setting up timing stabilization:', error);
-      }
-    }
-  }, [isLoading]);
+  // Remove timing stabilization that was causing conflicts
 
   // Monitor for auto-saves (placeholder - mGBA handles this internally)
   useEffect(() => {
