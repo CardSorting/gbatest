@@ -16,6 +16,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
   const vibrationEnabledRef = useRef(true);
   const lastKeyEventRef = useRef<{key: string, time: number} | null>(null);
   const isVisibleRef = useRef(isVisible);
+  const lastTouchTimeRef = useRef<number>(0);
 
   // Sync refs with props
   React.useEffect(() => {
@@ -37,11 +38,22 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
     'select': 'SELECT'
   } as const), []);
 
-  const handleTouchStart = useCallback((key: string) => {
+  const handleTouchStart = useCallback((key: string, isTouch: boolean = false) => {
     if (!emulatorRef.current || !isVisibleRef.current) return;
 
-    // Prevent rapid duplicate events with longer cooldown
     const now = Date.now();
+    
+    // If this is a touch event, record the time to prevent mouse event doubling
+    if (isTouch) {
+      lastTouchTimeRef.current = now;
+    } else {
+      // If a touch event happened recently, ignore this mouse event
+      if (now - lastTouchTimeRef.current < 300) {
+        return;
+      }
+    }
+
+    // Prevent rapid duplicate events with longer cooldown
     if (lastKeyEventRef.current?.key === key && now - lastKeyEventRef.current.time < 150) {
       return;
     }
@@ -71,8 +83,20 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
     }
   }, [emulatorRef, TOUCH_KEY_MAP]);
 
-  const handleTouchEnd = useCallback((key: string) => {
+  const handleTouchEnd = useCallback((key: string, isTouch: boolean = false) => {
     if (!emulatorRef.current) return;
+
+    const now = Date.now();
+    
+    // If this is a touch event, record the time
+    if (isTouch) {
+      lastTouchTimeRef.current = now;
+    } else {
+      // If a touch event happened recently, ignore this mouse event
+      if (now - lastTouchTimeRef.current < 300) {
+        return;
+      }
+    }
 
     if (touchStateRef.current[key]) {
       touchStateRef.current[key] = false;
@@ -193,11 +217,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
         {/* Top Row: Shoulder Buttons */}
         <div className="flex justify-between px-4">
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('l'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('l'); }}
-            onMouseDown={(e) => { e.preventDefault(); handleTouchStart('l'); }}
-            onMouseUp={(e) => { e.preventDefault(); handleTouchEnd('l'); }}
-            onMouseLeave={(e) => { e.preventDefault(); handleTouchEnd('l'); }}
+            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('l', true); }}
+            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('l', true); }}
+            onMouseDown={(e) => { e.preventDefault(); handleTouchStart('l', false); }}
+            onMouseUp={(e) => { e.preventDefault(); handleTouchEnd('l', false); }}
+            onMouseLeave={(e) => { e.preventDefault(); handleTouchEnd('l', false); }}
             className="px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation text-lg px-6 py-3"
             style={{ touchAction: 'manipulation' }}
           >
@@ -205,11 +229,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
           </button>
           
           <button
-            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('r'); }}
-            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('r'); }}
-            onMouseDown={(e) => { e.preventDefault(); handleTouchStart('r'); }}
-            onMouseUp={(e) => { e.preventDefault(); handleTouchEnd('r'); }}
-            onMouseLeave={(e) => { e.preventDefault(); handleTouchEnd('r'); }}
+            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('r', true); }}
+            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('r', true); }}
+            onMouseDown={(e) => { e.preventDefault(); handleTouchStart('r', false); }}
+            onMouseUp={(e) => { e.preventDefault(); handleTouchEnd('r', false); }}
+            onMouseLeave={(e) => { e.preventDefault(); handleTouchEnd('r', false); }}
             className="px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation text-lg px-6 py-3"
             style={{ touchAction: 'manipulation' }}
           >
@@ -227,11 +251,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
               
               {/* Up */}
               <button
-                onTouchStart={(e) => { handleTouchStart('up'); }}
-                onTouchEnd={(e) => { handleTouchEnd('up'); }}
-                onMouseDown={() => handleTouchStart('up')}
-                onMouseUp={() => handleTouchEnd('up')}
-                onMouseLeave={() => handleTouchEnd('up')}
+                onTouchStart={(e) => { handleTouchStart('up', true); }}
+                onTouchEnd={(e) => { handleTouchEnd('up', true); }}
+                onMouseDown={() => handleTouchStart('up', false)}
+                onMouseUp={() => handleTouchEnd('up', false)}
+                onMouseLeave={() => handleTouchEnd('up', false)}
                 className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-8 bg-white/20 hover:bg-white/30 active:bg-white/40 rounded-t-lg flex items-center justify-center touch-manipulation"
                 style={{ touchAction: 'manipulation' }}
               >
@@ -240,11 +264,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
               
               {/* Down */}
               <button
-                onTouchStart={(e) => { handleTouchStart('down'); }}
-                onTouchEnd={(e) => { handleTouchEnd('down'); }}
-                onMouseDown={() => handleTouchStart('down')}
-                onMouseUp={() => handleTouchEnd('down')}
-                onMouseLeave={() => handleTouchEnd('down')}
+                onTouchStart={(e) => { handleTouchStart('down', true); }}
+                onTouchEnd={(e) => { handleTouchEnd('down', true); }}
+                onMouseDown={() => handleTouchStart('down', false)}
+                onMouseUp={() => handleTouchEnd('down', false)}
+                onMouseLeave={() => handleTouchEnd('down', false)}
                 className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-8 bg-white/20 hover:bg-white/30 active:bg-white/40 rounded-b-lg flex items-center justify-center touch-manipulation"
                 style={{ touchAction: 'manipulation' }}
               >
@@ -253,11 +277,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
               
               {/* Left */}
               <button
-                onTouchStart={(e) => { handleTouchStart('left'); }}
-                onTouchEnd={(e) => { handleTouchEnd('left'); }}
-                onMouseDown={() => handleTouchStart('left')}
-                onMouseUp={() => handleTouchEnd('left')}
-                onMouseLeave={() => handleTouchEnd('left')}
+                onTouchStart={(e) => { handleTouchStart('left', true); }}
+                onTouchEnd={(e) => { handleTouchEnd('left', true); }}
+                onMouseDown={() => handleTouchStart('left', false)}
+                onMouseUp={() => handleTouchEnd('left', false)}
+                onMouseLeave={() => handleTouchEnd('left', false)}
                 className="absolute left-0 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/20 hover:bg-white/30 active:bg-white/40 rounded-l-lg flex items-center justify-center touch-manipulation"
                 style={{ touchAction: 'manipulation' }}
               >
@@ -266,11 +290,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
               
               {/* Right */}
               <button
-                onTouchStart={(e) => { handleTouchStart('right'); }}
-                onTouchEnd={(e) => { handleTouchEnd('right'); }}
-                onMouseDown={() => handleTouchStart('right')}
-                onMouseUp={() => handleTouchEnd('right')}
-                onMouseLeave={() => handleTouchEnd('right')}
+                onTouchStart={(e) => { handleTouchStart('right', true); }}
+                onTouchEnd={(e) => { handleTouchEnd('right', true); }}
+                onMouseDown={() => handleTouchStart('right', false)}
+                onMouseUp={() => handleTouchEnd('right', false)}
+                onMouseLeave={() => handleTouchEnd('right', false)}
                 className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/20 hover:bg-white/30 active:bg-white/40 rounded-r-lg flex items-center justify-center touch-manipulation"
                 style={{ touchAction: 'manipulation' }}
               >
@@ -283,11 +307,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
           <div className="flex space-x-3 scale-125">
             {/* B Button */}
             <button
-              onTouchStart={(e) => { handleTouchStart('b'); }}
-              onTouchEnd={(e) => { handleTouchEnd('b'); }}
-              onMouseDown={() => handleTouchStart('b')}
-              onMouseUp={() => handleTouchEnd('b')}
-              onMouseLeave={() => handleTouchEnd('b')}
+              onTouchStart={(e) => { handleTouchStart('b', true); }}
+              onTouchEnd={(e) => { handleTouchEnd('b', true); }}
+              onMouseDown={() => handleTouchStart('b', false)}
+              onMouseUp={() => handleTouchEnd('b', false)}
+              onMouseLeave={() => handleTouchEnd('b', false)}
               className="w-14 h-14 bg-red-500/40 hover:bg-red-500/50 active:bg-red-500/60 rounded-full backdrop-blur-sm border border-red-400/60 flex items-center justify-center touch-manipulation"
               style={{ touchAction: 'manipulation' }}
             >
@@ -296,11 +320,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
             
             {/* A Button */}
             <button
-              onTouchStart={(e) => { handleTouchStart('a'); }}
-              onTouchEnd={(e) => { handleTouchEnd('a'); }}
-              onMouseDown={() => handleTouchStart('a')}
-              onMouseUp={() => handleTouchEnd('a')}
-              onMouseLeave={() => handleTouchEnd('a')}
+              onTouchStart={(e) => { handleTouchStart('a', true); }}
+              onTouchEnd={(e) => { handleTouchEnd('a', true); }}
+              onMouseDown={() => handleTouchStart('a', false)}
+              onMouseUp={() => handleTouchEnd('a', false)}
+              onMouseLeave={() => handleTouchEnd('a', false)}
               className="w-14 h-14 bg-blue-500/40 hover:bg-blue-500/50 active:bg-blue-500/60 rounded-full backdrop-blur-sm border border-blue-400/60 flex items-center justify-center touch-manipulation"
               style={{ touchAction: 'manipulation' }}
             >
@@ -312,11 +336,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
         {/* Bottom Row: Start/Select */}
         <div className="flex justify-center space-x-4">
           <button
-            onTouchStart={(e) => { handleTouchStart('select'); }}
-            onTouchEnd={(e) => { handleTouchEnd('select'); }}
-            onMouseDown={() => handleTouchStart('select')}
-            onMouseUp={() => handleTouchEnd('select')}
-            onMouseLeave={() => handleTouchEnd('select')}
+            onTouchStart={(e) => { handleTouchStart('select', true); }}
+            onTouchEnd={(e) => { handleTouchEnd('select', true); }}
+            onMouseDown={() => handleTouchStart('select', false)}
+            onMouseUp={() => handleTouchEnd('select', false)}
+            onMouseLeave={() => handleTouchEnd('select', false)}
             className="px-3 py-2 bg-purple-500/40 hover:bg-purple-500/50 active:bg-purple-500/60 rounded-full backdrop-blur-sm border border-purple-400/60 touch-manipulation text-base px-4 py-3"
             style={{ touchAction: 'manipulation' }}
           >
@@ -324,11 +348,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
           </button>
           
           <button
-            onTouchStart={(e) => { handleTouchStart('start'); }}
-            onTouchEnd={(e) => { handleTouchEnd('start'); }}
-            onMouseDown={() => handleTouchStart('start')}
-            onMouseUp={() => handleTouchEnd('start')}
-            onMouseLeave={() => handleTouchEnd('start')}
+            onTouchStart={(e) => { handleTouchStart('start', true); }}
+            onTouchEnd={(e) => { handleTouchEnd('start', true); }}
+            onMouseDown={() => handleTouchStart('start', false)}
+            onMouseUp={() => handleTouchEnd('start', false)}
+            onMouseLeave={() => handleTouchEnd('start', false)}
             className="px-3 py-2 bg-green-500/40 hover:bg-green-500/50 active:bg-green-500/60 rounded-full backdrop-blur-sm border border-green-400/60 touch-manipulation text-base px-4 py-3"
             style={{ touchAction: 'manipulation' }}
           >
