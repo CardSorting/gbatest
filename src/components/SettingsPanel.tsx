@@ -242,8 +242,8 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, emulator
                 <h4 className="text-blue-400 font-medium mb-2">Keyboard Controls</h4>
                 <div className="grid grid-cols-2 gap-2 text-sm text-white/70">
                   <div>Arrow Keys: D-Pad</div>
-                  <div>Z: A Button</div>
-                  <div>X: B Button</div>
+                  <div>X: A Button</div>
+                  <div>Z: B Button</div>
                   <div>A: L Shoulder</div>
                   <div>S: R Shoulder</div>
                   <div>Enter: Start</div>

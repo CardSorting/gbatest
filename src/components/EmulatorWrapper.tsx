@@ -153,7 +153,7 @@ const EmulatorWrapper: React.FC<EmulatorWrapperProps> = ({ romData, romName, onE
       {!isMobile && (
         <div className="mt-4 text-center">
           <p className="text-white/70 text-sm">
-            <span className="font-medium">Controls:</span> Arrow Keys (D-Pad) • Z (A) • X (B) • Q (L) • W (R) • Enter (Start) • Shift (Select)
+            <span className="font-medium">Controls:</span> Arrow Keys (D-Pad) • X (A) • Z (B) • A (L) • S (R) • Enter (Start) • Shift (Select)
           </p>
         </div>
       )}

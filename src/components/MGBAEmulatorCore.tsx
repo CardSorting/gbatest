@@ -339,10 +339,10 @@ const MGBAEmulatorCore = forwardRef<MGBAEmulatorCoreRef, MGBAEmulatorCoreProps>(
         'ArrowDown': 'DOWN',
         'ArrowLeft': 'LEFT',
         'ArrowRight': 'RIGHT',
-        'KeyZ': 'A',
-        'KeyX': 'B',
-        'KeyQ': 'L',      // Q for Left shoulder
-        'KeyW': 'R',      // W for Right shoulder  
+        'KeyX': 'A',      // X for A button (like gbajs3-master)
+        'KeyZ': 'B',      // Z for B button (like gbajs3-master)
+        'KeyA': 'L',      // A for L shoulder (like gbajs3-master)
+        'KeyS': 'R',      // S for R shoulder (like gbajs3-master)
         'Enter': 'START',
         'ShiftLeft': 'SELECT',
         'ShiftRight': 'SELECT'

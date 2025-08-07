@@ -10,18 +10,18 @@ interface TouchControlsProps {
 
 const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisible, onToggleVisibility }) => {
   const [showSettings, setShowSettings] = useState(false);
-  const [touchSettings, setTouchSettings] = useState({
-    vibrationEnabled: true,
-  });
+  const [vibrationEnabled, setVibrationEnabled] = useState(true);
   
   const touchStateRef = useRef<{[key: string]: boolean}>({});
-  const touchSettingsRef = useRef(touchSettings);
+  const vibrationEnabledRef = useRef(true);
   const lastKeyEventRef = useRef<{key: string, time: number} | null>(null);
+  const isVisibleRef = useRef(isVisible);
 
-  // Keep touch settings ref in sync
+  // Sync refs with props
   React.useEffect(() => {
-    touchSettingsRef.current = touchSettings;
-  }, [touchSettings]);
+    vibrationEnabledRef.current = vibrationEnabled;
+    isVisibleRef.current = isVisible;
+  }, [vibrationEnabled, isVisible]);
 
   // Touch control key mapping
   const TOUCH_KEY_MAP = useMemo(() => ({
@@ -38,7 +38,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
   } as const), []);
 
   const handleTouchStart = useCallback((key: string) => {
-    if (!emulatorRef.current || !isVisible) return;
+    if (!emulatorRef.current || !isVisibleRef.current) return;
 
     // Prevent rapid duplicate events
     const now = Date.now();
@@ -54,12 +54,9 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
       if (keyName !== undefined) {
         try {
           emulatorRef.current.sendKey('keyDown', keyName);
-          if (import.meta.env.DEV) {
-            console.log(`🎮 TouchControls - Key down: ${keyName}`);
-          }
           
           // Haptic feedback
-          if (touchSettingsRef.current.vibrationEnabled && navigator.vibrate) {
+          if (vibrationEnabledRef.current && navigator.vibrate) {
             navigator.vibrate(25);
           }
         } catch (error) {
@@ -69,7 +66,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
         }
       }
     }
-  }, [TOUCH_KEY_MAP, emulatorRef, isVisible]);
+  }, []);
 
   const handleTouchEnd = useCallback((key: string) => {
     if (!emulatorRef.current) return;
@@ -80,35 +77,29 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
       if (keyName !== undefined) {
         try {
           emulatorRef.current.sendKey('keyUp', keyName);
-          if (import.meta.env.DEV) {
-            console.log(`🎮 TouchControls - Key up: ${keyName}`);
-          }
         } catch (error) {
           console.error(`🎮 TouchControls - Error sending keyUp ${keyName}:`, error);
         }
       }
     }
-  }, [TOUCH_KEY_MAP, emulatorRef]);
+  }, []);
 
   // Release all pressed keys when becoming invisible or emulator changes
   React.useEffect(() => {
-    if (!isVisible || !emulatorRef.current) {
+    if (!isVisibleRef.current || !emulatorRef.current) {
       // Release any currently pressed keys
       Object.keys(touchStateRef.current).forEach(key => {
         if (touchStateRef.current[key] && emulatorRef.current) {
           const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
           if (keyName !== undefined) {
             emulatorRef.current.sendKey('keyUp', keyName);
-            if (import.meta.env.DEV) {
-              console.log(`🎮 TouchControls - Released stuck key: ${keyName}`);
-            }
           }
         }
       });
       // Clear touch state
       touchStateRef.current = {};
     }
-  }, [isVisible, emulatorRef, TOUCH_KEY_MAP]);
+  }, [emulatorRef, TOUCH_KEY_MAP]);
 
   // Cleanup effect when component unmounts
   React.useEffect(() => {
@@ -121,9 +112,6 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
             const keyName = TOUCH_KEY_MAP[key as keyof typeof TOUCH_KEY_MAP];
             if (keyName !== undefined) {
               currentEmulator.sendKey('keyUp', keyName);
-              if (import.meta.env.DEV) {
-                console.log(`🎮 TouchControls - Cleanup released key: ${keyName}`);
-              }
             }
           }
         });
@@ -131,7 +119,7 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
     };
   }, [emulatorRef, TOUCH_KEY_MAP]);
 
-  if (!isVisible) {
+  if (!isVisibleRef.current) {
     return (
       <div className="mt-4 flex justify-end">
         <button
@@ -175,10 +163,10 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
               <div className="flex items-center justify-between">
                 <label className="text-white text-xs">Haptic Feedback</label>
                 <button
-                  onClick={() => setTouchSettings(prev => ({...prev, vibrationEnabled: !prev.vibrationEnabled}))}
-                  className={`w-10 h-6 rounded-full transition-colors ${touchSettings.vibrationEnabled ? 'bg-green-400' : 'bg-gray-600'} relative`}
+                  onClick={() => setVibrationEnabled(!vibrationEnabled)}
+                  className={`w-10 h-6 rounded-full transition-colors ${vibrationEnabled ? 'bg-green-400' : 'bg-gray-600'} relative`}
                 >
-                  <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-transform ${touchSettings.vibrationEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                  <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-transform ${vibrationEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
                 </button>
               </div>
             </div>
