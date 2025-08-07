@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
 import { Volume2, VolumeX } from './icons';
 import MGBAEmulatorCore, { MGBAEmulatorCoreRef } from './MGBAEmulatorCore';
 import TouchControls from './TouchControls';
