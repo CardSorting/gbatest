@@ -40,9 +40,9 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
   const handleTouchStart = useCallback((key: string) => {
     if (!emulatorRef.current || !isVisibleRef.current) return;
 
-    // Prevent rapid duplicate events
+    // Prevent rapid duplicate events with longer cooldown
     const now = Date.now();
-    if (lastKeyEventRef.current?.key === key && now - lastKeyEventRef.current.time < 50) {
+    if (lastKeyEventRef.current?.key === key && now - lastKeyEventRef.current.time < 100) {
       return;
     }
 
@@ -179,11 +179,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
         {/* Top Row: Shoulder Buttons */}
         <div className="flex justify-between px-4">
           <button
-            onTouchStart={(e) => { handleTouchStart('l'); }}
-            onTouchEnd={(e) => { handleTouchEnd('l'); }}
-            onMouseDown={() => handleTouchStart('l')}
-            onMouseUp={() => handleTouchEnd('l')}
-            onMouseLeave={() => handleTouchEnd('l')}
+            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('l'); }}
+            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('l'); }}
+            onMouseDown={(e) => { e.preventDefault(); handleTouchStart('l'); }}
+            onMouseUp={(e) => { e.preventDefault(); handleTouchEnd('l'); }}
+            onMouseLeave={(e) => { e.preventDefault(); handleTouchEnd('l'); }}
             className="px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation text-lg px-6 py-3"
             style={{ touchAction: 'manipulation' }}
           >
@@ -191,11 +191,11 @@ const TouchControls: React.FC<TouchControlsProps> = memo(({ emulatorRef, isVisib
           </button>
           
           <button
-            onTouchStart={(e) => { handleTouchStart('r'); }}
-            onTouchEnd={(e) => { handleTouchEnd('r'); }}
-            onMouseDown={() => handleTouchStart('r')}
-            onMouseUp={() => handleTouchEnd('r')}
-            onMouseLeave={() => handleTouchEnd('r')}
+            onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart('r'); }}
+            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd('r'); }}
+            onMouseDown={(e) => { e.preventDefault(); handleTouchStart('r'); }}
+            onMouseUp={(e) => { e.preventDefault(); handleTouchEnd('r'); }}
+            onMouseLeave={(e) => { e.preventDefault(); handleTouchEnd('r'); }}
             className="px-4 py-2 bg-gray-600/80 hover:bg-gray-600/90 active:bg-gray-600/100 rounded-lg backdrop-blur-sm border border-gray-500/40 touch-manipulation text-lg px-6 py-3"
             style={{ touchAction: 'manipulation' }}
           >
